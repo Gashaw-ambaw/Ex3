@@ -1,0 +1,14 @@
+# AI Usage
+
+Every use of an AI tool in this project. The "What I did" cells are mine to edit.
+
+## Rules
+- Claude Code reads the repo and edits files only after I approve its plan; it runs git only when I ask for it in that message.
+- AI output is checked before it is used: against the assignment, the class contract (`docs/contract/CONTRACT.md`) and by running the tests.
+- Files in `local/` (assignment, lecture transcripts) are not committed.
+
+## Log
+| Date | Tool | What I asked | What the AI did | What I did (checked, changed) | Commit |
+|---|---|---|---|---|---|
+| 04/12/2026 | Claude (chat, project thread) | Plan the start of Ex3; analyze the lecture transcripts for Ex3 | Extracted the Ex3 parts of 4 lectures into excerpt files and a key-points summary; proposed the folder layout and the document set | Reviewed and approved; copied files into `local/` and `docs/contract/` | not yet |
+| 04/12/2026 | Claude Code | Build the repo skeleton (no logic) | Created the folders, stubs, smoke test and empty documents | Reviewed the plan and the result | not yet |
