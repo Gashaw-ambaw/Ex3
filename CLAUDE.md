@@ -1,0 +1,19 @@
+# Rules for Claude Code
+
+Project: Ex3, smart elevator allocation (simulator on PC, online allocation algorithm, later ESP32). I work alone.
+
+1. The assignment is in local/assignment/I2SE_Exe3.md and the lecture material is in local/transcripts/ (both git-ignored). Look there before searching the web or asking me. Quote short lines only; never copy their text into tracked files. Start with local/transcripts/ex3_key_points.md.
+2. The class JSON contract is in docs/contract/ (CONTRACT.md, schema, example). It is approved by the lecturer and shared by the class: do not edit it. A needed change is a proposal to me, not an edit.
+3. Simulator and algorithm are separate components. They talk only through the contract messages (Request, Response, ElevatorState). All randomness lives in the simulator and is driven by the seed.
+4. Create, edit or delete files only after I approve your plan. Reading and searching are always free.
+5. Never run git add, commit or push unless I ask for it in that message.
+6. If a claim has no source, ask me. Do not add it.
+7. KISS: the simpler version that works beats a better plan that may not work. Keep documents and plans short.
+8. Before building, check for an existing tool or library. Build only the glue.
+9. Documents: English Markdown, short. docs/decisions.md holds settled decisions only, two lines each (what and why). Open questions go to docs/srs.md, section "Open questions".
+10. At the end of each step, list decisions I made that are not in decisions.md and propose a two-line entry for each. I decide what goes in.
+11. When a decision changes: first list every file that mentions it (docs, README, code, tests), show me the list, and edit only after I approve.
+12. Code: plan first, tests first (pytest), small steps. It must run on both Windows and macOS (pathlib, no OS-specific scripts). I develop and run it myself.
+13. Every code file starts with a 1-2 line comment in simple English saying what the file does.
+14. Reply to me in Hebrew.
+15. ESP32 / firmware: do not start before the lecturer's guidance (see key points, section 9).

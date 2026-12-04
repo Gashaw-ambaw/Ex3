@@ -1,0 +1,9 @@
+[project]
+name = "elevator-sim"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = ["pytest", "jsonschema"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
