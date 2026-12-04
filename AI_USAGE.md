@@ -12,3 +12,4 @@ Every use of an AI tool in this project. The "What I did" cells are mine to edit
 |---|---|---|---|---|---|
 | 04/12/2026 | Claude (chat, project thread) | Plan the start of Ex3; analyze the lecture transcripts for Ex3 | Extracted the Ex3 parts of 4 lectures into excerpt files and a key-points summary; proposed the folder layout and the document set | Reviewed and approved; copied files into `local/` and `docs/contract/` | not yet |
 | 04/12/2026 | Claude Code | Build the repo skeleton (no logic) | Created the folders, stubs, smoke test and empty documents | Reviewed the plan and the result | not yet |
+| 05/12/2026 | Claude Code | Plan the phases, build a local roadmap and a review agent, write the SOW | Drafted the roadmap, the `doc-reviewer` agent and `docs/sow.md`; ran the review and applied 7 small fixes | Corrected scope and wording (client-facing, shorter); chose what to apply from the review | see git log |
