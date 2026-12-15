@@ -13,6 +13,23 @@ A PC simulator replays time-based requests and talks to the algorithm only throu
 ## Documents
 `docs/`: `sow.md`, `srs.md`, `use_cases.md`, `sdd.md`, `edd.md`, `api.md` (messages: `docs/contract/`), `stp.md`, `std.md`, `tools_report.md`, `decisions.md`, `results.md`. AI use is logged in `AI_USAGE.md`.
 
+## IDs
+Each kind of item has a prefix and a running number, so one file can point to another by ID. Prefixes with a number in the lectures or the assignment: none, so these are ours.
+
+| Prefix | Item | Where |
+|---|---|---|
+| A1-A12 | the 12 assignment items | `sow.md` section 2 |
+| AC-1.. | acceptance criteria | `sow.md` section 5 |
+| D1.. | decisions | `decisions.md` |
+| FR-01.., NFR-01.. | requirements | `srs.md` |
+| Q-1.. | open questions | `srs.md` section 7 |
+| UC-01.. | use cases | `use_cases.md` |
+| CMP-01.. | components | `sdd.md` |
+| MSG-01.. | messages | `api.md` |
+| TC-01.. | test cases | `std.md` |
+
+Chain: A -> FR/NFR -> UC -> CMP -> TC (the traceability table in `srs.md`). Contract sections are cited as "contract 12"; roadmap steps are P1.2 and so on.
+
 ## Run the tests
 
 ```powershell

@@ -10,14 +10,15 @@ Project: Ex3, smart elevator allocation (simulator on PC, online allocation algo
 6. If a claim has no source, ask me. Do not add it.
 7. KISS: the simpler version that works beats a better plan that may not work. Keep documents and plans short.
 8. Before building, check for an existing tool or library. Build only the glue.
-9. Documents: English Markdown, short. docs/decisions.md holds settled decisions only, two lines each (what and why). Open questions go to docs/srs.md, section "Open questions".
+9. Documents: English Markdown, short. docs/decisions.md holds only settled, important decisions (architecture, design, scope, success measure), two lines each (what and why). I may suggest one to add; I decide. Open questions go to docs/srs.md, section "Open questions".
 10. At the end of each step, list decisions I made that are not in decisions.md and propose a two-line entry for each. I decide what goes in.
 11. When a decision changes: first list every file that mentions it (docs, README, code, tests), show me the list, and edit only after I approve.
 12. Code: plan first, tests first (pytest), small steps. It must run on both Windows and macOS (pathlib, no OS-specific scripts). I develop and run it myself.
-13. Every code file starts with a 1-2 line comment in simple English saying what the file does.
+13. Every code file starts with a 1-3 line comment in simple English saying what the file does.
 14. Reply to me in Hebrew.
 15. Log AI use: at the end of each step propose a row for AI_USAGE.md (date, tool, what I asked, what you did). I edit and approve it. Existing tools go in docs/tools_report.md.
 16. ESP32 / firmware: do not start before the lecturer's guidance (see key points, section 9).
 17. Work order and status: local/roadmap.md (git-ignored). Start each session from its "Now" line. Update it when a step is done.
 18. Tools: Gemini is for explanations and second opinions. Here: decisions, files and code. End each documentation phase with the `doc-reviewer` agent.
 19. Bug or wrong decision: find the earliest file in the chain where it started (assignment, contract, sow, srs, use_cases, sdd, edd, api, stp, std, code, tests). Fix it there first, then go down the chain through every file and code that depends on it. List them first (rule 11).
+20. IDs: every kind of item has its own prefix (see README, section "IDs"). Each document should work mostly on its own; point to another document by ID instead of repeating its text.
