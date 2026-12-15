@@ -11,20 +11,20 @@ The system has three parts:
 - the same algorithm on an ESP32 connected to the simulator by BLE or WiFi (best effort, see section 2).
 
 ## 2. Deliverables
-| # | Assignment item | Deliverable |
+| ID | Assignment item | Deliverable |
 |---|---|---|
-| 1 | Repo | This GitHub repo |
-| 2 | Optimization problem | `docs/srs.md` |
-| 3 | High-level design | `docs/sdd.md` |
-| 4 | Low-level design | `docs/edd.md`, class stubs in `src/elevator_sim/model/` |
-| 5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required), then one smarter method (a target, chosen in `edd.md`) |
-| 6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/example.config.json` |
-| 7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |
-| 8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |
-| 9 | Testing strategy | `docs/stp.md`, `docs/std.md`, `tests/` |
-| 10 | Output format | `output.csv` as in contract section 12, `src/elevator_sim/formats/output.py` |
-| 11 | ESP32 | `firmware/esp32/`, `src/elevator_sim/comm/`. **Best effort**, only after the lecturer's guidance. Minimum: the ESP32 receives a Request and returns a Response over BLE or WiFi |
-| 12 | Conclusion | `docs/results.md` |
+| A1 | Repo | This GitHub repo |
+| A2 | Optimization problem | `docs/srs.md` |
+| A3 | High-level design | `docs/sdd.md` |
+| A4 | Low-level design | `docs/edd.md`, class stubs in `src/elevator_sim/model/` |
+| A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required), then one smarter method (a target, chosen in `edd.md`) |
+| A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/example.config.json` |
+| A7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |
+| A8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |
+| A9 | Testing strategy | `docs/stp.md`, `docs/std.md`, `tests/` |
+| A10 | Output format | `output.csv` as in contract section 12, `src/elevator_sim/formats/output.py` |
+| A11 | ESP32 | `firmware/esp32/`, `src/elevator_sim/comm/`. **Best effort**, only after the lecturer's guidance. Minimum (our assumption): the ESP32 receives a Request and returns a Response over BLE or WiFi |
+| A12 | Conclusion | `docs/results.md` |
 
 ## 3. In and out of scope
 **In scope:** one building per run; single-passenger requests allocated online; virtual time with speed-up; output as in the contract; a run with or without the GUI.
@@ -39,31 +39,39 @@ The system has three parts:
 - Learning-based allocation.
 
 ## 4. Milestones
-All dates are ESTIMATE; submission is 31/12 (estimate). ESP32 depends on the lecturer's guidance.
+All dates are ESTIMATE. Planned submission is 29/12; 30-31/12 are a reserve (the deadline is 31/12, estimate). ESP32 depends on the lecturer's guidance.
 
 | Phase | Result | Date |
 |---|---|---|
 | P0 Setup | Repo, contract, skeleton | 4-5/12 |
 | P1 SOW | Scope agreed | 5/12 |
-| P2 SRS and use cases | Requirements and optimization problem | 6-8/12 |
-| P3 SDD | Architecture | 9-10/12 |
-| P4 EDD | Classes, motion model, allocation methods | 11-14/12 |
-| P5 API | Message flow | 15/12 |
-| P6 STP and STD | Test plan; design closed | 16/12 |
-| P7 Code | Simulator, allocators, GUI | 17-25/12 |
-| P8 Results | Runs and comparison | 26-28/12 |
-| P9 Close | Final README, submission | 29-31/12 |
+| P2 SRS and use cases | Requirements and optimization problem | 15-16/12 |
+| P3 SDD | Architecture | 17/12 |
+| P4 EDD | Classes, motion model, allocation methods | 18-19/12 |
+| P5 API | Message flow | 20/12 |
+| P6 STP and STD | Test plan; design closed | 21/12 |
+| P7 Code | Simulator, allocators, GUI | 22-26/12 |
+| P8 Results | Runs and comparison | 27/12 |
+| P9 Close | Final README, submission | 28-29/12 |
+| Reserve | Slip buffer | 30-31/12 |
 
 ## 5. Acceptance criteria
 **DRAFT.** Refined after the SRS. The exact tests are in `std.md`.
-1. The simulator reads `requests.csv` and writes `output.csv` in the contract format.
-2. The same configuration and the same seed give exactly the same output. Random values are drawn only in the simulator.
-3. A configuration or a request that breaks the contract (schema or the section 13 rules) is rejected.
-4. A GUI exists, and the simulator also runs without it.
+- AC-1. The simulator reads `requests.csv` and writes `output.csv` in the contract format.
+- AC-2. The same configuration and the same seed give exactly the same output, and the same requests from the generator. Random values are drawn only in the simulator and the generator.
+- AC-3. A configuration or a request that breaks the contract (schema or the section 13 rules) is rejected.
+- AC-4. A GUI exists, and the simulator also runs without it.
+- AC-5. The allocator does not import the simulator; they talk only through the contract messages (`srs.md`, NFR-04).
+- AC-6. Nearest and one smarter allocator run on the same seed, and each reports its sum of total times (`srs.md`, FR-10, FR-11).
+- AC-7. The metrics are computed from `output.csv` (`srs.md`, FR-13).
 
 ## 6. Assumptions and roles
 **Roles:** the student develops the whole project; the lecturer approved the class contract, gives the ESP32 guidance and accepts the deliverables.
 
-**Assumptions and risks**
-- Item 11 needs an ESP32 board and the lecturer's guidance; neither is available yet.
+**Assumptions**
+- A11 needs an ESP32 board and the lecturer's guidance. The lecturer handed out an ESP32-S3-Zero board that connects to the PC; the guidance is not available yet.
 - The class contract may change; any change is recorded in the project documents.
+- The assignment's Q&A points to a course repo with JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Not checked yet.
+
+**Risks**
+None recorded yet. Only important risks are added here, when they appear (what, effect, response).
