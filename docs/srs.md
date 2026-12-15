@@ -19,7 +19,7 @@ Mean wait (`PICKUP - ASSIGN`), mean ride (`DROPOFF - PICKUP`), maximum wait and 
 - C2: an elevator stops only at floors of `F_e`.
 - C3: motion follows contract 7: constant acceleration, constant speed, equal deceleration.
 - C4: the destination does not change after boarding.
-- C5: random values (boarding time) are drawn only in the simulator, from the seed.
+- C5: random values (boarding times, generated requests) are drawn only in the simulator and the request generator, from the seed. The allocator uses no randomness.
 
 ## 2. Scope
 As in `sow.md` section 3. Not repeated here.
@@ -33,6 +33,7 @@ As in `sow.md` section 3. Not repeated here.
 - **Seed**: integer that fixes all random values of a run.
 - **Allocator**: the component that answers a Request with a Response. **Simulator**: everything else, including the random draws.
 - **ElevatorState**: report of one elevator to the allocator (contract 8).
+- **SimulationConfig**: the building and the elevator specs. It is sent to the allocator once, before the first request (contract 4). The allocator needs it to compute `E_i`.
 
 ## 4. Functional requirements
 | ID | Requirement | Source |
@@ -42,21 +43,21 @@ As in `sow.md` section 3. Not repeated here.
 | FR-03 | Generate `requests.csv` from a configuration and a seed, with at least a morning, a lunch and an evening pattern | A7, lecturer said |
 | FR-04 | Run in virtual time, with a speed-up factor given as a parameter | lecturer said |
 | FR-05 | Move elevators by the motion model, with door times and boarding and exit times | contract 7 |
-| FR-06 | Draw each boarding time from the seed. A passenger's time depends only on the seed and the `request_id`, not on the order of boarding | contract 7 |
+| FR-06 | Draw each boarding time from the seed. A passenger's time depends only on the seed and the `request_id`, not on the order of boarding | contract 7, D6 |
 | FR-07 | Send each Request at its time only, never a future request | A2, lecturer said |
 | FR-08 | Accept a Response only if the elevator stops at both `src` and `dst`; otherwise the run stops with an error | contract 10, 13 rule 8 |
 | FR-09 | Send ElevatorState reports to the allocator (when: see Q-4) | contract 8 |
-| FR-10 | Nearest allocator: choose the elevator of `E_i` whose current floor is nearest to `src` | A5, lecturer said |
+| FR-10 | Nearest allocator: choose the elevator of `E_i` whose current floor is nearest to `src`. On a tie, the elevator that comes first in the configuration | A5, lecturer said |
 | FR-11 | One smarter allocator (target). On a reference scenario its sum of total times is not larger than that of Nearest. **ESTIMATE** | A5, SOW 2 |
 | FR-12 | Write `output.csv`: one row per passenger per event | A10, contract 12 |
-| FR-13 | Report mean wait, mean ride, mean and maximum total time, maximum wait | contract 12 |
+| FR-13 | Report, computed from `output.csv`: the sum of total times (the objective), mean wait, mean ride, mean and maximum total time, maximum wait | contract 12 |
 | FR-14 | Show a 2D side view of the building in a GUI: the floors and the elevators, updated as time runs. The simulator also runs without it | A8, lecturer said |
 | FR-15 | Run the allocator on an ESP32 connected by BLE or WiFi. Best effort, after the lecturer's guidance | A11, SOW 2 |
 
 ## 5. Non-functional requirements
 | ID | Requirement | Source |
 |---|---|---|
-| NFR-01 | The same configuration, requests and seed give the same `output.csv` | contract 4, lecturer said |
+| NFR-01 | The same configuration, requests and seed give the same `output.csv`. The same configuration, pattern and seed give the same `requests.csv` | contract 4, lecturer said |
 | NFR-02 | The allocator answers a Request in at most 0.5 s. **ESTIMATE**: an open number, measured in P8 and changed if needed | lecturer's example |
 | NFR-03 | Runs on Windows and on macOS | CLAUDE.md |
 | NFR-04 | The allocator talks to the simulator only through the contract messages, so it can move to the ESP32 unchanged | A3, lecturer said |
@@ -73,8 +74,19 @@ Questions not decided yet. Settled decisions go to `decisions.md`.
 - **Q-4** When is `ElevatorState` sent: before each request, or at fixed intervals? Decide in P5 (`api.md`); NFR-02 depends on it.
 
 ## 8. Traceability
-Requirement -> use case -> test case. The use case column is filled in step 2.8 and the test case column in P6.
+Requirement -> use case -> test case. The test case column is filled in P6 (`std.md`).
 
 | Requirement | Use case | Test case |
 |---|---|---|
-| FR-01 .. FR-15, NFR-01 .. NFR-05 | see `use_cases.md` | see `std.md` |
+| FR-01, FR-02 | UC-03 | P6 |
+| FR-03 | UC-04 | P6 |
+| FR-04, FR-05, FR-06, FR-12 | UC-01 | P6 |
+| FR-13 | UC-01, UC-06 | P6 |
+| FR-07, FR-08, FR-09 | UC-02 | P6 |
+| FR-10 | UC-02, UC-06 | P6 |
+| FR-11 | UC-02, UC-06 | P6 |
+| FR-14 | UC-05 | P6 |
+| FR-15 | UC-07 | P6 |
+| NFR-01 | UC-01, UC-04 | P6 |
+| NFR-02, NFR-04 | UC-02 | P6 |
+| NFR-03, NFR-05 | UC-01 | P6 |

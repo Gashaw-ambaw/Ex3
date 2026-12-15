@@ -1,12 +1,80 @@
 # Use Cases
 
-How users and components interact with the system. Short, one goal each.
+How users and components interact with the system. One goal each. Status: DRAFT (P2). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## Actors
-For example: passenger, building operator, simulator user, ESP32 device.
+| Actor | Role |
+|---|---|
+| Simulator user | The student. Chooses the files, the seed and the allocator, starts a run, reads the results |
+| Request generator | Writes `requests.csv` from a configuration, a pattern and a seed |
+| Simulator | Runs virtual time, moves the elevators, sends Requests, writes the output |
+| Allocator | Answers each Request with a Response (an elevator id) |
+| ESP32 device | Runs the allocator on the board (best effort, D1) |
+
+A passenger is not an actor. Passengers are rows in `requests.csv` and `output.csv`.
 
 ## Use case list
-UC-01 ... (table: id, goal, actor).
+| ID | Goal | Actor | Detail | Requirements |
+|---|---|---|---|---|
+| UC-01 | Run a simulation | Simulator user | full | FR-04, FR-05, FR-06, FR-12, FR-13, NFR-01, NFR-03, NFR-05 |
+| UC-02 | Allocate a request | Simulator, Allocator | full | FR-07, FR-08, FR-09, FR-10, FR-11, NFR-02, NFR-04 |
+| UC-03 | Reject invalid input | Simulator | full | FR-01, FR-02 |
+| UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
+| UC-05 | Watch a run in the GUI | Simulator user | list only | FR-14 |
+| UC-06 | Compare two allocators | Simulator user | list only: run UC-01 twice with the same configuration, requests and seed, once per allocator, and compare the sums of total times (D6 makes it fair) | FR-10, FR-11, FR-13 |
+| UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with the allocator on the board. Best effort (D1); detail after the lecturer's guidance | FR-15 |
 
 ## Use case details
-Per use case: main flow, alternative flows, result.
+**UC-05, short:** the user opens the GUI in UC-01 step 1. It shows the floors and each elevator at its current floor, and updates as virtual time runs (FR-14). Without the GUI the run is the same and only the files are written.
+
+
+### UC-01 Run a simulation
+**Actor:** Simulator user. **Precondition:** a configuration file and a `requests.csv` exist.
+1. The user chooses the configuration, the requests file, the allocator, the speed-up (NFR-05) and whether to show the GUI (UC-05). The seed is in the configuration (contract 4).
+2. The simulator validates the files (UC-03).
+3. The simulator sends the SimulationConfig to the allocator once, then starts virtual time. Requests with the same time are sent in `request_id` order (contract 11).
+4. At the time of each request the simulator sends it to the allocator (UC-02).
+5. Between requests the elevators move, doors open, and passengers board and exit. Boarding times come from the seed (FR-06).
+6. When all requests are served, the simulator writes `output.csv` and shows the summary (FR-13).
+
+**Alternative flows**
+- 2a. Input is invalid: UC-03; the run does not start.
+- 4a. The allocator's Response is invalid: the run stops with an error (FR-08).
+
+**Result:** `output.csv` with one row per passenger per event (D5) and the summary. The same inputs and seed give the same file (NFR-01).
+
+### UC-02 Allocate a request
+**Actors:** Simulator, Allocator. **Precondition:** a run is in progress (UC-01).
+1. The simulator sends a Request (`request_id`, time, `src`, `dst`), together with the ElevatorState messages (when: Q-4). It never sends a future request (FR-07).
+2. The allocator finds `E_i`: the elevators that stop at both `src` and `dst`. It is never empty, because UC-03 rejects a request that no elevator can serve (contract 13 rule 6).
+3. The allocator drops the elevators expected to be full on arrival (D4).
+4. The allocator picks one elevator and returns a Response with its id.
+5. The simulator checks the Response (FR-08) and records ASSIGN.
+
+**Alternative flows**
+- 3a. Every elevator of `E_i` is expected to be full: open question Q-1.
+- 5a. The Response names an elevator that does not stop at `src` and `dst`: the run stops with an error (FR-08).
+
+**Result:** an ASSIGN event for the request. The choice is final.
+
+### UC-03 Reject invalid input
+**Actor:** Simulator. **Precondition:** the user started a run (UC-01 step 2) or a generation (UC-04).
+1. The simulator checks the configuration against the schema and the rules of contract 13 (FR-01).
+2. The simulator checks `requests.csv` against contract 11 and rule 6 of contract 13 (FR-02).
+3. If both are valid, the run continues.
+
+**Alternative flows**
+- 1a / 2a. A check fails: the simulator does not start. It shows the file, the line or key, and the broken rule.
+
+**Result:** a run starts only on valid input.
+
+### UC-04 Generate a request file
+**Actors:** Simulator user, Request generator. **Precondition:** a valid configuration exists.
+1. The user chooses a pattern (morning, lunch or evening) and a number of requests. The seed comes from the configuration (contract 4).
+2. The generator validates the configuration (UC-03).
+3. The generator writes `requests.csv` in the format of contract 11.
+
+**Alternative flows**
+- 2a. The configuration is invalid: UC-03; no file is written.
+
+**Result:** a `requests.csv` that passes UC-03. The same configuration, pattern and seed give the same file (NFR-01).
