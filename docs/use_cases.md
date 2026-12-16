@@ -16,7 +16,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 ## Use case list
 | ID | Goal | Actor | Detail | Requirements |
 |---|---|---|---|---|
-| UC-01 | Run a simulation | Simulator user | full | FR-04, FR-05, FR-06, FR-12, FR-13, NFR-01, NFR-03, NFR-05 |
+| UC-01 | Run a simulation | Simulator user | full | FR-04, FR-05, FR-06, FR-12, FR-13, FR-16, FR-17, NFR-01, NFR-03, NFR-05 |
 | UC-02 | Allocate a request | Simulator, Allocator | full | FR-07, FR-08, FR-09, FR-10, FR-11, NFR-02, NFR-04 |
 | UC-03 | Reject invalid input | Simulator | full | FR-01, FR-02 |
 | UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
@@ -34,39 +34,40 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 2. The simulator validates the files (UC-03).
 3. The simulator sends the SimulationConfig to the allocator once, then starts virtual time. Requests with the same time are sent in `request_id` order (contract 11).
 4. At the time of each request the simulator sends it to the allocator (UC-02).
-5. Between requests the elevators move, doors open, and passengers board and exit. Boarding times come from the seed (FR-06).
+5. Between requests the elevators move, doors open, and passengers board and exit. Each elevator orders its stops by FR-16. Boarding times come from the seed (FR-06).
 6. When all requests are served, the simulator writes `output.csv` and shows the summary (FR-13).
 
 **Alternative flows**
 - 2a. Input is invalid: UC-03; the run does not start.
 - 4a. The allocator's Response is invalid: the run stops with an error (FR-08).
+- 5a. An elevator arrives full: the passenger does not board, and the simulator sends a new request with a new `request_id` (FR-17). How the first request is counted: Q-1.
 
-**Result:** `output.csv` with one row per passenger per event (D5) and the summary. The same inputs and seed give the same file (NFR-01).
+**Result:** `output.csv` with one row per passenger per event (D5) and the summary. The same inputs, seed and allocator give the same file (NFR-01).
 
 ### UC-02 Allocate a request
 **Actors:** Simulator, Allocator. **Precondition:** a run is in progress (UC-01).
 1. The simulator sends a Request (`request_id`, time, `src`, `dst`), together with the ElevatorState messages (when: Q-4). It never sends a future request (FR-07).
 2. The allocator finds `E_i`: the elevators that stop at both `src` and `dst`. It is never empty, because UC-03 rejects a request that no elevator can serve (contract 13 rule 6).
-3. The allocator drops the elevators expected to be full on arrival (D4).
+3. The allocator drops the elevators expected to be full when they arrive at `src` (D4).
 4. The allocator picks one elevator and returns a Response with its id.
 5. The simulator checks the Response (FR-08) and records ASSIGN.
 
 **Alternative flows**
-- 3a. Every elevator of `E_i` is expected to be full: open question Q-1.
+- 3a. Every elevator of `E_i` is expected to be full: the allocator chooses one of them anyway (D4). If it arrives full, see UC-01 5a.
 - 5a. The Response names an elevator that does not stop at `src` and `dst`: the run stops with an error (FR-08).
 
 **Result:** an ASSIGN event for the request. The choice is final.
 
 ### UC-03 Reject invalid input
-**Actor:** Simulator. **Precondition:** the user started a run (UC-01 step 2) or a generation (UC-04).
+**Actor:** Simulator. **Precondition:** the user started a run (UC-01 step 2) or a generation (UC-04). Step 2 is for a run only.
 1. The simulator checks the configuration against the schema and the rules of contract 13 (FR-01).
 2. The simulator checks `requests.csv` against contract 11 and rule 6 of contract 13 (FR-02).
-3. If both are valid, the run continues.
+3. If the checks pass, the run or the generation continues.
 
 **Alternative flows**
-- 1a / 2a. A check fails: the simulator does not start. It shows the file, the line or key, and the broken rule.
+- 1a / 2a. A check fails: the run or the generation does not start. It shows the file, the line or key, and the broken rule.
 
-**Result:** a run starts only on valid input.
+**Result:** a run or a generation starts only on valid input.
 
 ### UC-04 Generate a request file
 **Actors:** Simulator user, Request generator. **Precondition:** a valid configuration exists.
@@ -77,4 +78,4 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 **Alternative flows**
 - 2a. The configuration is invalid: UC-03; no file is written.
 
-**Result:** a `requests.csv` that passes UC-03. The same configuration, pattern and seed give the same file (NFR-01).
+**Result:** a `requests.csv` that passes UC-03. The same configuration, pattern, number of requests and seed give the same file (NFR-01).
