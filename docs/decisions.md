@@ -23,3 +23,11 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: simplest way that still shows the contract is enough (NFR-04), and the Simulator does not care where the algorithm runs.
 - D10. The GUI watches the live run through a read-only snapshot of the Simulator.
   Why: `output.csv` has no positions between stops, and FR-14 asks for an update as time runs.
+- D11. The Simulator sends the ElevatorState of every elevator, in configuration order, just before each Request.
+  Why: the order depends only on virtual time, so runs repeat exactly (NFR-01); NFR-02 then measures computing time only. Closes Q-4.
+- D12. The Allocator interface is `init(config)` and `allocate(request, states) -> Response`, by duck typing, with no base class.
+  Why: the simplest form; the Link and the board code can offer the same calls (NFR-04). The abstract `Allocator` in the skeleton is replaced in P7.1.
+- D13. The clock jumps from event to event (`heapq`); the speed-up only sets the pace of the GUI.
+  Why: `output.csv` then does not depend on a time step or on the GUI (NFR-01). A deliberate difference from the lecturer's `t = t + dt` example.
+- D14. The Simulator and the Allocator each keep their own copy of the motion formulas and the stop-order rule (D7); a test compares them.
+  Why: the Allocator may not import the Simulator (NFR-04), so the duplication is on purpose.

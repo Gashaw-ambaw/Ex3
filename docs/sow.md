@@ -47,12 +47,11 @@ All dates are ESTIMATE. Planned submission is 29/12; 30-31/12 are a reserve (the
 | P1 SOW | Scope agreed | 5/12 |
 | P2 SRS and use cases | Requirements and optimization problem | 15-16/12 |
 | P3 SDD | Architecture | 17/12 |
-| P4 EDD | Classes, motion model, allocation methods | 18-19/12 |
-| P5 API | Message flow | 20/12 |
-| P6 STP and STD | Test plan; design closed | 21/12 |
-| P7 Code | Simulator, allocators, GUI | 22-26/12 |
-| P8 Results | Runs and comparison | 27/12 |
-| P9 Close | Final README, submission | 28-29/12 |
+| P4+P5 EDD and API (merged) | Classes, motion model, allocation methods, message flow | 22-23/12 |
+| P6 STP and STD | Test plan; design closed | 24/12 |
+| P7 Code | Simulator, allocators, GUI | 25-27/12 |
+| P8 Results | Runs and comparison | 28/12 |
+| P9 Close | Final README, submission | 29/12 |
 | Reserve | Slip buffer | 30-31/12 |
 
 ## 5. Acceptance criteria

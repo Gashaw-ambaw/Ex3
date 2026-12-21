@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: skeleton** (no logic yet).
+**Status: design phase (EDD), no code yet.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 

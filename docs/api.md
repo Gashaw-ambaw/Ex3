@@ -1,15 +1,45 @@
 # API Documentation
 
-How a component calls another. The messages themselves are defined in `docs/contract/CONTRACT.md` (do not copy them here).
+How a component calls another. The messages are defined in `docs/contract/CONTRACT.md`; they are not copied here. Status: DRAFT (P5). IDs: `CMP-nn` in `sdd.md`, `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`, `D1`.. in `decisions.md`. Classes and formulas: `edd.md`.
 
-## 1. Message flow
-Who sends Request, Response and ElevatorState, and in what order.
+## 1. Messages
+| ID | Message | Contract | From -> to | When |
+|---|---|---|---|---|
+| MSG-01 | `SimulationConfig` | 4 | Simulator -> Allocator | Once, before the first request |
+| MSG-02 | `ElevatorState` | 8 | Simulator -> Allocator | Before each Request (section 2) |
+| MSG-03 | `Request` | 9 | Simulator -> Allocator | At its `time_s`, never earlier (FR-07) |
+| MSG-04 | `Response` | 10 | Allocator -> Simulator | Once per Request |
 
-## 2. Transport
-In-process call on the PC; BLE or WiFi to the ESP32 (to decide after the lecturer's guidance).
+The Simulator fills `persons` in MSG-02 and not `load_kg` (both are optional in contract 8). The allocator must also work without `persons`: then it counts passengers from the Responses it gave.
 
-## 3. Timing
-When state is reported (open question) and the response time limit.
+## 2. Order (Q-4 closed, D11)
+1. MSG-01, once.
+2. For each Request, at its time: MSG-02 for **every** elevator, in configuration order, then MSG-03, then the allocator returns MSG-04.
+3. Requests with the same time are sent in `request_id` order (contract 11). Our reading is string order, so `R10` comes before `R2`; to confirm with the lecturer (Q-6).
+4. A repeated request after a full elevator (FR-17) is sent as MSG-03 at the moment the doors open, with the same steps. The id convention (`R5-2`) is temporary and not in the contract (Q-1).
 
-## 4. Errors
-What happens on an invalid message or a missing response.
+Why: the order depends only on virtual time, so it is the same on every run (NFR-01) and does not depend on real time. NFR-02 measures only the allocator's computing time.
+
+## 3. Python interface (D12)
+```
+init(config: SimulationConfig) -> None
+allocate(request: Request, states: list[ElevatorState]) -> Response
+```
+Any object with these two methods is an allocator (no base class). `NearestAllocator`, `InsertionAllocator` and the Link (CMP-07) have it. The Simulator does not know which one it has (D9). The objects are the immutable classes of `model`. A test sends each message through JSON and back and checks it against the schema (sdd section 3).
+
+## 4. Transport
+- PC: an in-process call (D9).
+- ESP32: the Link turns the same calls into JSON and sends them over BLE, WiFi or USB. Open until the lecturer's guidance (Q-5, D1).
+- With the Link, virtual time waits until the Response arrives, so a slow link does not change the results (the lecturer proposed one process and a simple queue, key points section 5).
+
+## 5. Timing
+- NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the maximum next to the Metrics summary. Metrics reads only `output.csv`, which has no computing times. It is not enforced on a PC.
+- With the Link, the measured time includes the link; this is compared to NFR-02 after the guidance.
+
+## 6. Errors
+| Case | What happens |
+|---|---|
+| Response names an elevator that does not stop at `src` and `dst` | The run stops with an error (FR-08, contract 13 rule 8) |
+| Response with another `request_id`, or no Response | The run stops with an error |
+| The allocator raises an error | The run stops with an error that names the request |
+| Link: no answer in time | Decided after the lecturer's guidance |

@@ -1,6 +1,6 @@
 # Use Cases
 
-How users and components interact with the system. One goal each. Status: DRAFT (P2). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`; `CMP-nn` are in `sdd.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
+How users and components interact with the system. One goal each. Status: DRAFT (P2, P4). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`; `CMP-nn` are in `sdd.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## Actors
 | Actor | Role |
@@ -18,7 +18,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 |---|---|---|---|---|
 | UC-01 | Run a simulation | Simulator user | full | FR-04, FR-05, FR-06, FR-12, FR-13, FR-16, FR-17, NFR-01, NFR-03, NFR-05 |
 | UC-02 | Allocate a request | Simulator, Allocator | full | FR-07, FR-08, FR-09, FR-10, FR-11, NFR-02, NFR-04 |
-| UC-03 | Reject invalid input | Simulator | full | FR-01, FR-02 |
+| UC-03 | Reject invalid input | Simulator, Request generator | full | FR-01, FR-02 |
 | UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
 | UC-05 | Watch a run in the GUI | Simulator user | list only | FR-14 |
 | UC-06 | Compare two allocators | Simulator user | list only: run UC-01 twice with the same configuration, requests and seed, once per allocator, and compare the sums of total times (D6 makes it fair) | FR-10, FR-11, FR-13 |
@@ -35,18 +35,18 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 3. The simulator sends the SimulationConfig to the allocator once, then starts virtual time. Requests with the same time are sent in `request_id` order (contract 11).
 4. At the time of each request the simulator sends it to the allocator (UC-02).
 5. Between requests the elevators move, doors open, and passengers board and exit. Each elevator orders its stops by FR-16. Boarding times come from the seed (FR-06).
-6. When all requests are served, the simulator writes `output.csv`, then runs Metrics (CMP-05) on it and shows the summary (FR-13).
+6. When all requests are served, the simulator writes `output.csv`, then runs Metrics (CMP-05) on it and shows the summary (FR-13), with the longest `allocate` time (NFR-02).
 
 **Alternative flows**
 - 2a. Input is invalid: UC-03; the run does not start.
 - 4a. The allocator's Response is invalid: the run stops with an error (FR-08).
-- 5a. An elevator arrives full: the passenger does not board, and the simulator sends a new request with a new `request_id` (FR-17). How the first request is counted: Q-1.
+- 5a. An elevator arrives full: the passenger does not board, and the simulator sends a new request with a new `request_id` (FR-17). How the first request is counted: Q-1 (temporary convention in `srs.md`: ids `R5`, `R5-2`).
 
 **Result:** `output.csv` with one row per passenger per event (D5) and the summary. The same inputs, seed and allocator give the same file (NFR-01).
 
 ### UC-02 Allocate a request
 **Actors:** Simulator, Allocator. **Precondition:** a run is in progress (UC-01).
-1. The simulator sends a Request (`request_id`, time, `src`, `dst`), together with the ElevatorState messages (when: Q-4). It never sends a future request (FR-07).
+1. The simulator sends a Request (`request_id`, time, `src`, `dst`), just after the ElevatorState of every elevator (`api.md` section 2). It never sends a future request (FR-07).
 2. The allocator finds `E_i`: the elevators that stop at both `src` and `dst`. It is never empty, because UC-03 rejects a request that no elevator can serve (contract 13 rule 6).
 3. The allocator drops the elevators expected to be full when they arrive at `src` (D4).
 4. The allocator picks one elevator and returns a Response with its id.
@@ -59,9 +59,9 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 **Result:** an ASSIGN event for the request. The choice is final.
 
 ### UC-03 Reject invalid input
-**Actor:** Simulator. **Precondition:** the user started a run (UC-01 step 2) or a generation (UC-04). Step 2 is for a run only.
-1. The simulator checks the configuration against the schema and the rules of contract 13 (FR-01).
-2. The simulator checks `requests.csv` against contract 11 and rule 6 of contract 13 (FR-02).
+**Actor:** Simulator or Request generator, through the Loader (CMP-02). **Precondition:** the user started a run (UC-01 step 2) or a generation (UC-04). Step 2 is for a run only.
+1. The Loader checks the configuration against the schema and the rules of contract 13 (FR-01).
+2. The Loader checks `requests.csv` against contract 11 and rule 6 of contract 13 (FR-02).
 3. If the checks pass, the run or the generation continues.
 
 **Alternative flows**
