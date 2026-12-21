@@ -1,0 +1,21 @@
+# Runs the pytest tests on Windows and macOS (NFR-03) on every push and pull request.
+# Action versions and syntax: checked against the GitHub docs and the action READMEs on 21/12/2026.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pytest jsonschema
+      - run: python -m pytest -q

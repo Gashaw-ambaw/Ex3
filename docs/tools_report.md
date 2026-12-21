@@ -16,6 +16,10 @@ Not reused: the lecturer asked for our own definition and not to copy an existin
 | Event list | `heapq` (standard library) | Use | A simple loop; no library needed |
 | Random numbers | `random` (standard library) | Use | Seeded per passenger (`edd.md` section 5) |
 | GUI | `tkinter` (standard library) | Use | Canvas is enough for a 2D side view. On macOS a Homebrew Python may need the `python-tk` package: **not verified**, check in P7.8 |
+| CI | GitHub Actions | Use | Runs `pytest` on Windows and macOS (NFR-03). Free standard runners for public repos ([docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)); private repos: cost not verified |
+| Property tests | `hypothesis` | Rejected | One parametrized test over 20 seeds is enough. Not verified |
+| Coverage | `pytest-cov` | Rejected | Exit criteria use requirement coverage (`stp.md` section 4). Not verified |
+| Import rules | `import-linter` | Rejected | An `ast` test checks the few rules (TC-26). Not verified |
 | Simulation library | SimPy | Rejected | Not needed for a loop with `heapq`; one more dependency. Not verified here |
 | GUI | pygame, matplotlib animation | Rejected | Outside the standard library; no gain for a 2D view |
 
