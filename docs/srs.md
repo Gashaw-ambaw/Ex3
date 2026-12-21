@@ -78,20 +78,20 @@ Questions not decided yet. Settled decisions go to `decisions.md`.
 - **Q-6** Contract 11 sorts requests with equal times "by `request_id`" without saying how. Our reading is string order (`R10` before `R2`). To confirm with the lecturer.
 
 ## 8. Traceability
-Requirement -> use case -> component (`sdd.md`) -> test case. The test case column is filled in P6 (`std.md`).
+Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are in `std.md`.
 
 | Requirement | Use case | Component | Test case |
 |---|---|---|---|
-| FR-01, FR-02 | UC-03 | CMP-02 | P6 |
-| FR-03 | UC-04 | CMP-01 | P6 |
-| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | P6 |
-| FR-13 | UC-01, UC-06 | CMP-05 | P6 |
-| FR-07, FR-08, FR-09 | UC-02 | CMP-03 | P6 |
-| FR-10 | UC-02, UC-06 | CMP-04 | P6 |
-| FR-11 | UC-02, UC-06 | CMP-04 | P6 |
-| FR-14 | UC-05 | CMP-06 | P6 |
-| FR-15 | UC-07 | CMP-07, CMP-04 | P6 |
-| NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | P6 |
-| NFR-02 | UC-02 | CMP-04 | P6 |
-| NFR-03, NFR-05 | UC-01 | all, CMP-03 | P6 |
-| NFR-04 | UC-02 | CMP-03, CMP-04, CMP-07 | P6 |
+| FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13 |
+| FR-03 | UC-04 | CMP-01 | TC-35 |
+| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37 |
+| FR-13 | UC-01, UC-06 | CMP-05 | TC-24, TC-25 |
+| FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
+| FR-10 | UC-02, UC-06 | CMP-04 | TC-21 |
+| FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34 |
+| FR-14 | UC-05 | CMP-06 | TC-38 to TC-41 |
+| FR-15 | UC-07 | CMP-07, CMP-04 | TC-43 (BLOCKED, D1) |
+| NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | TC-31 to TC-33 |
+| NFR-02 | UC-02 | CMP-04 | TC-36 |
+| NFR-03, NFR-05 | UC-01 | all, CMP-03 | TC-37, TC-42 |
+| NFR-04 | UC-02 | CMP-03, CMP-04, CMP-07 | TC-14, TC-20, TC-26 |

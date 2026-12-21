@@ -1,9 +1,74 @@
 # Software Test Description (STD)
 
-The exact tests: steps, expected results and actual results. The strategy is in `stp.md`.
+The exact tests: steps, expected results and actual results. The strategy is in `stp.md`. Status: DRAFT (P6). IDs: `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `AC-n` in `sow.md`; `D1`.. in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. The number of tests is an **ESTIMATE** until the code is written.
 
 ## 1. Test cases
-Table: id, requirement (from `srs.md`), steps, expected result.
+"Verifies" lists FR, NFR or C5 only; FR to use case to component is in `srs.md` section 8. Automation is a proposed pytest file and test name; the final names are set in P7. Actual results are in section 2, not here. "Pre" is "none" unless written.
+
+| TC | Title | Verifies | Level | Pre | Steps and input | Expected | Automation |
+|---|---|---|---|---|---|---|---|
+| TC-01 | Package imports | none (smoke test) | Unit | none | Import every package of `elevator_sim` | No error. **Changes in P7.1:** it imports `allocation.base`, which D12 removes | `test_smoke.py::test_package_imports` |
+| TC-02 | Example config matches the schema | FR-01 | Contract | none | Validate `config/example.config.json` against the schema | Valid | `test_smoke.py::test_example_config_matches_schema` |
+| TC-03 | Requests sample header | FR-02 | Contract | none | Read the first line of `data/requests_sample.csv` | `request_id,time_s,src,dst` | `test_smoke.py::test_requests_sample_header` |
+| TC-04 | Schema break is rejected | FR-01 | Contract | none | Load a config with a missing key, a wrong type, and an extra key | Rejected. The error names the file and the key | `test_loader.py::test_schema_errors` |
+| TC-05 | Rules 1-5 and 7 of contract 13 | FR-01 | Contract | none | One config per rule: repeated elevator id; elevator floor outside the building; `initial_floor` not in the elevator floors; range with max < min; boarding min > mean; `lobby_floor` outside the building | Each is rejected. The error names the rule | `test_loader.py::test_config_rules` (parametrize) |
+| TC-06 | Rule 6: `src = dst` | FR-02 | Contract | none | A request file with `src = dst` | Rejected. The error names file, line and rule | `test_loader.py::test_request_src_equals_dst` |
+| TC-07 | Rule 6: no elevator serves the pair | FR-02 | Contract | none | A request whose `src` and `dst` have no common elevator | Rejected, with file, line and rule | `test_loader.py::test_request_no_elevator` |
+| TC-08 | Requests: unknown floor | FR-02 | Contract | none | A request with a floor outside the building | Rejected, with file, line and rule | `test_loader.py::test_request_unknown_floor` |
+| TC-09 | Requests: bad number or empty field | FR-02 | Contract | none | A row with a text time, a negative time, or a missing field | Rejected, with file and line | `test_loader.py::test_request_bad_row` |
+| TC-10 | Requests: valid file loads | FR-02 | Contract | none | Load `data/requests_sample.csv` | Rows are returned in time order | `test_loader.py::test_load_requests_ok` |
+| TC-11 | Requests: equal times | FR-02 | Contract | none | Two rows with the same time and ids `R10`, `R2` | Sorted by `request_id` in string order. Depends on Q-6 | `test_loader.py::test_equal_times_order` |
+| TC-12 | Invalid Response stops the run | FR-08 | Scenario | none | A fake allocator answers: an elevator that does not stop at `src` and `dst` (rule 8); another `request_id`; an exception | The run stops. The error names the request | `test_simulation.py::test_invalid_response` (parametrize) |
+| TC-13 | File with a bad row is not run | FR-02 | Contract | none | A file with one good row and one row that breaks contract 11 | Rejected. Nothing is simulated | `test_loader.py::test_bad_file_not_run` |
+| TC-14 | Message round trip | NFR-04 | Contract | none | Send MSG-01 to MSG-04 through JSON and back; check each against the schema | Equal to the original, and valid | `test_messages.py::test_json_round_trip` |
+| TC-15 | Contract 12 example, full run | FR-05, FR-12 | Scenario | Copy of the example config with `std = 0` | Run the example request (call at 3.10, E1, floor 0 to 7) | DROPOFF is `approx(22.22, abs=0.005)` (exact 22.2167, from the contract 12 example) | `test_simulation.py::test_contract_example` |
+| TC-16 | `travel_time` | FR-05 | Unit | none | Distance 7 with `v` 0.8 and `a` 0.3 (contract 12 example); a short distance (never reaches `v`); distance 0 | 11.42 (by hand, from contract 12); `2*sqrt(d/a)`; 0 | `test_motion.py::test_travel_time` |
+| TC-17 | `stop_time` | FR-05 | Unit | none | Leaving and boarding counts 0, 1 and 2, with `boarding = mean` | `door_open_s + (leaving + boarding) * boarding_time + door_close_s`. By hand, one boarding with the values of contract 12 (2.0, 1.2, 2.5): 5.7 | `test_motion.py::test_stop_time` |
+| TC-18 | `boarding_time` | FR-06 | Unit | none | Same seed and `request_id` twice; other order of calls; `std = 0`; a draw below `min` | Same value; no change with the order; equals `mean`; at least `min` | `test_boarding.py::test_boarding_time` |
+| TC-19 | Stop-order rule (`Elevator.insert`) | FR-16 | Unit | none | Idle elevator; passenger in the direction; passenger against it; floor already in the queue; elevator that skips floors (E2 of the example) | `[src, dst]`; same sweep; new sweep; no repeated floor; stops only at its floors | `test_stop_order.py::test_insert` (parametrize) |
+| TC-20 | Two copies of the rule agree (D14) | FR-16, NFR-04 | Unit | none | Give `Elevator.insert` and the allocator copy the same queue, `src` and `dst` | The same queue | `test_stop_order.py::test_copies_agree` |
+| TC-21 | Nearest | FR-10 | Unit | none | Nearest floor; a tie; the nearest is expected full; all expected full | The nearest; first in the config; the next one; one is chosen anyway (D4) | `test_allocators.py::test_nearest` |
+| TC-22 | Insertion | FR-11 | Unit | none | Smallest increase of the sum; a tie; an elevator that cannot serve the pair; all expected full | The smallest; first in the config; never chosen; one is chosen anyway | `test_allocators.py::test_insertion` |
+| TC-23 | Allocator estimate matches the simulation | FR-11 | Scenario | S1 | Compare the allocator's estimated sum with the simulated sum | Close. Tolerance set in P7 (ESTIMATE) | `test_allocators.py::test_estimate_close` |
+| TC-24 | Metrics | FR-13 | Unit | none | A hand-built `output.csv` | Sum, mean wait, mean ride, mean and maximum total, maximum wait are equal to the hand values | `test_metrics.py::test_summarize` |
+| TC-25 | Metrics groups a repeated request | FR-13, FR-17 | Unit | none | Rows of `R5` and `R5-2` | Counted as one passenger, from the first ASSIGN to the last DROPOFF. Depends on Q-1 | `test_metrics.py::test_repeated_request` |
+| TC-26 | Allocator uses only the contract | NFR-04, C5 | Unit | none | `ast` check of every file in `allocation/`. (a) Imports: only `model` and the standard library; `random`, `os`, `socket` and the project packages `sim`, `gui`, `formats` and `comm` are forbidden. (b) No call to `open`. Source of the bans: `sdd.md`, CMP-04 row ("Must not") | No forbidden import and no `open` call | `test_architecture.py::test_allocation_imports`, `::test_no_open` |
+| TC-27 | Full run on the sample file | FR-12, FR-05 | Scenario | none | Run `data/requests_sample.csv` | Each row of `output.csv` is checked against `OutputCsvRow` in the schema, and each request has ASSIGN, PICKUP and DROPOFF | `test_simulation.py::test_sample_run` |
+| TC-28 | Message order | FR-07, FR-09 | Scenario | none | A spy allocator records the calls | No request before its time; before each Request, one state per elevator in config order; equal times by `request_id`. Depends on Q-6 | `test_simulation.py::test_message_order` |
+| TC-29 | Elevator arrives full | FR-17 | Scenario | `max_persons = 1` | Two passengers at one floor, same direction | One boards; the other gets `R5-2` at the door-open time. Depends on Q-1 | `test_simulation.py::test_full_elevator` |
+| TC-30 | Edge cases | FR-12 | Scenario | none | One request; an empty file; two requests at the same time; negative floors; `std = 0` | Each run ends with a valid `output.csv` (empty file: header only) | `test_simulation.py::test_edge_cases` (parametrize) |
+| TC-31 | Property test, 20 seeds (our choice) | FR-05, FR-11, NFR-01 | Scenario | none | For seeds 0 to 19: generate, run both allocators | ASSIGN <= PICKUP <= DROPOFF for every passenger; load <= `max_persons`; two runs give the same sum | `test_properties.py::test_properties` (parametrize) |
+| TC-32 | Repeatable files | NFR-01 | Scenario | none | Run twice with the same inputs; generate twice with the same inputs | `output.csv` is equal byte by byte; `requests.csv` is equal byte by byte | `test_determinism.py::test_same_bytes` |
+| TC-33 | S1 against the golden file | NFR-01, FR-05 | Scenario | S1 | Run S1 with Nearest | Equal to `expected_output.csv`, compared by lines (`encoding="utf-8"`) | `test_scenarios.py::test_s1_golden` |
+| TC-34 | S1: Insertion is not worse | FR-11 | Scenario | S1 | Run S1 with both allocators | Sum of Insertion <= sum of Nearest (D15) | `test_scenarios.py::test_s1_insertion` |
+| TC-35 | Generator | FR-03 | Scenario | none | For `morning`, `lunch` and `evening`: N requests; a bad config | The file has N rows and passes the Loader; a bad config writes no file | `test_generator.py::test_generator` (parametrize) |
+| TC-36 | Longest `allocate` time is printed | NFR-02 | Scenario | none | Run the sample file | The summary shows the longest `allocate` time. No assert on 0.5 s (value logged in P8) | `test_simulation.py::test_allocate_time_printed` |
+| TC-37 | Speed does not change the output | NFR-05, FR-04 | Scenario | no GUI | Run with `--speed 1` and with `--speed 1000` | `output.csv` is equal (D13) | `test_determinism.py::test_speed` |
+| TC-38 | No GUI import without the GUI | FR-14 | Scenario | none | Run without `--gui` and check `sys.modules` | `tkinter` is not imported | `test_simulation.py::test_no_gui_import` |
+| TC-39 | Snapshot data | FR-14 | GUI | none | Take a Snapshot at time t during a run | Time, and for each elevator: floor, door state, passengers and queue | `test_gui.py::test_snapshot` |
+| TC-40 | Window smoke test | FR-14 | GUI | A display | Open the window and close it | No error. Skipped when there is no display | `test_gui.py::test_window_opens` |
+| TC-41 | Drawing checklist | FR-14 | GUI | A display | Run with `--gui`: (1) floors are drawn; (2) elevators move between floors; (3) the view follows the speed | All three are true | Manual |
+| TC-42 | CI on two systems | NFR-03 | Scenario (environment) | Pushed repo | GitHub Actions runs `pytest` on Windows and macOS | Both are green | `.github/workflows/test.yml` |
+| TC-43 | ESP32 link | FR-15 | ESP | none | **BLOCKED** (D1): after the lecturer's guidance | To be written | not yet |
 
 ## 2. Test run log
-One row per run: date, what was run, result, notes. Mark numbers MEASURED or ESTIMATE.
+One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number without a run. The first row is added after the first run of `python -m pytest -q`.
+
+| Date | Environment (OS) | Command | Result (passed/failed) | MEASURED/ESTIMATE | Notes |
+|---|---|---|---|---|---|
+
+## 3. Acceptance criteria
+| AC | Tests |
+|---|---|
+| AC-1 Reads `requests.csv`, writes `output.csv` | TC-10, TC-15, TC-27 |
+| AC-2 Same inputs, same output; randomness only in the Simulator and the Generator | TC-18, TC-26, TC-32, TC-33 |
+| AC-3 Invalid input is rejected | TC-04 to TC-09, TC-12, TC-13 |
+| AC-4 A GUI exists, and the Simulator runs without it | TC-38, TC-39, TC-40, TC-41 |
+| AC-5 The allocator does not import the Simulator | TC-14, TC-26 |
+| AC-6 Both allocators report their sums | TC-31, TC-34 (and S2, S3 in P8) |
+| AC-7 Metrics are computed from `output.csv` | TC-24, TC-25 |
+
+## 4. Reference scenarios (FR-11, D15)
+- **S1, by hand, an assert test.** Its own small config, not a copy of the contract: two identical elevators, floors 0 to 20, `std = 0`; E1 starts at floor 5, E2 at floor 8. R1 at t = 0 from 5 to 20; R2 at t = 1 from 6 to 0. Nearest gives R2 to E1 (distance 1), which first goes up to 20; Insertion gives it to E2. The expected output is computed by hand and saved as a golden file in `tests/data/s1/` (`config.json`, `requests.csv`, `expected_output.csv`). The exact numbers are set in P7.
+- **S2 (morning) and S3 (full day):** from the Generator, with the config of the contract example and a fixed seed (42, our choice). They are **measurements** for P8, with no assert. If Insertion is worse, `results.md` reports it as it is. The number of requests is set in P8.
+- **P8 extension (only if there is time, cut first):** run S2 and S3 on 10 seeds (ESTIMATE), both allocators on the same input. Report how many seeds Insertion won and the mean difference, with no statistical test. With no time: one seed.

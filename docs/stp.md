@@ -1,21 +1,54 @@
 # Software Test Plan (STP)
 
-How we test and when we are done.
+How we test and when we are done. Status: DRAFT (P6). IDs: `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `AC-n` in `sow.md`; `CMP-nn` in `sdd.md`; `D1`.. in `decisions.md`; `TC-nn` in `std.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## 1. Scope
-What is tested and what is not.
+- **Tested:** CMP-01 to CMP-06 and the contract messages (`srs.md` section 8 maps each requirement to its tests).
+- **Not tested:** CMP-07 and FR-15 (ESP32). They wait for the lecturer's guidance (D1) and are marked **BLOCKED** (section 6).
+- Tests that depend on an open question are marked "Depends on Q-n" in `std.md`. If the lecturer answers differently, only those tests change.
 
 ## 2. Test levels
-Unit, contract validation, simulation scenarios, PC–ESP link.
+All levels run with `pytest`, and `jsonschema` checks the schema. No other test tool (rejected ones: `tools_report.md`).
+
+| Level | What it tests |
+|---|---|
+| Unit | Pure functions (`travel_time`, `stop_time`, `boarding_time`), the stop-order rule, `Elevator.insert`, Metrics, the two allocators, an `ast` check of the imports of `allocation/` |
+| Contract | The schema, the 8 rules of contract 13, JSON round trip of every message, `requests.csv` format |
+| Scenario | A full run of the Simulator and of the Generator, and the checks on `output.csv` |
+| GUI | Automatic: the Snapshot data, and a smoke test that opens the window and skips when there is no display. Manual: a 3-line checklist for the drawing |
+| ESP | Out of scope until the guidance (D1) |
+
+- **Lecture levels** (lecture 2a, Docs, slide 18): unit = Unit; integration and system = Contract and Scenario; acceptance = AC-1 to AC-7 (`std.md` section 3). The lectures do not define a format; this is our choice.
+- **Property test:** one test, `@pytest.mark.parametrize` over 20 seeds (our choice, not a measurement). For each passenger ASSIGN <= PICKUP <= DROPOFF; the load never exceeds `max_persons`; two runs give the same sum of times.
+- **Reference scenarios** (S1 by hand, with an assert; S2 and S3 generated, measured in P8): `std.md` section 4 and D15.
+- **NFR-02:** a test checks that the Simulator measures and prints the longest `allocate` time. There is no assert on 0.5 s: it is the lecturer's example, and it becomes real only on the ESP32. The value is logged in P8 and compared by hand (`api.md` section 5).
+- **CI** is not a level. It runs the same tests on another system (section 3).
 
 ## 3. Environment
-Windows and macOS, Python, pytest.
+- Python 3.11 or newer (`pyproject.toml`). Windows is where the tests run now.
+- **CI (NFR-03):** GitHub Actions runs `pytest` on Windows and on macOS (`.github/workflows/test.yml`). The repo is public, and the standard runners are free for public repos ([GitHub docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). If the repo becomes private, this decision is checked again (the macOS cost for private repos is not verified). NFR-03 stays **ESTIMATE** until the CI has run.
+- **MEASURED** is a number from a run, written with date, command and system. **ESTIMATE** is any number without a run (0.5 s, the speed range, the number of tests before `std.md` is complete).
+- The developer runs the tests; the result is added to the run log in `std.md` section 2.
 
 ## 4. Entry and exit criteria
-When testing starts and when it is finished.
+**Entry**
+- The documents passed `doc-reviewer`.
+- In every code step the test is written before the code, and at the start of the step all earlier tests are green.
+
+**Exit**
+1. Every FR and NFR has at least one test that ran and passed, except FR-15, which is BLOCKED. Tests marked "Depends on Q-n" (Q-1, Q-6) are written to the temporary convention, must pass, and change only if the lecturer decides otherwise. Q-2 and Q-5 have no tests.
+2. AC-1 to AC-7 are linked to tests in `std.md` section 3, and all pass.
+3. No open "important" finding from `/code-review`.
+
+The measure is requirement coverage. There is no code-coverage tool, so there is no code-coverage number (a number without a source is not added).
 
 ## 5. Test cases and results
-In `std.md`.
+Test cases, the run log and the reference scenarios: `std.md`.
 
 ## 6. Risks
-What may not be tested and why.
+1. **ESP is not tested** (D1). FR-15 stays BLOCKED.
+2. **macOS is tested only through the CI**, and until it runs NFR-03 is ESTIMATE.
+3. **The GUI drawing is checked by hand.** The automatic tests check the data and that the window opens.
+4. **Q-1, Q-2, Q-5 and Q-6 are open.** Tests that depend on them may change.
+5. **Insertion may not beat Nearest** in the generated scenarios S2 and S3. That is a result to report in `results.md`, not a failure (D15).
+6. **`tkinter` on macOS** may need a separate install (`tools_report.md`, not verified). Where there is no display the smoke test skips, so the CI may not prove the window.
