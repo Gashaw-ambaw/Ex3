@@ -31,3 +31,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: `output.csv` then does not depend on a time step or on the GUI (NFR-01). A deliberate difference from the lecturer's `t = t + dt` example.
 - D14. The Simulator and the Allocator each keep their own copy of the motion formulas and the stop-order rule (D7); a test compares them.
   Why: the Allocator may not import the Simulator (NFR-04), so the duplication is on purpose.
+- D15. FR-11 is checked by an assert on S1, a small hand-built scenario; the generated scenarios S2 and S3 are P8 measurements, reported as they are.
+  Why: an assert on a generated scenario may fail on an unlucky seed; S1 is deterministic.

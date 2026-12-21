@@ -10,13 +10,13 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | model | `model/` | Immutable data classes of the contract. No logic |
 | CMP-01 Generator | `formats/generator.py` | |
 | CMP-02 Loader | `formats/config_loader.py` | Also reads `requests.csv` |
-| CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`) |
+| CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` (new) has `boarding_time` |
 | CMP-04 Allocator | `allocation/` | Imports only `model` |
 | CMP-05 Metrics | `metrics.py` (new) | Reads `output.csv` only |
 | CMP-06 GUI | `gui/` | |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
 
-The skeleton has gaps to fix in P7.1 (tests first): an abstract `Allocator` class with `on_state` and `on_request` (section 3 and `api.md` say otherwise), one `Elevator` class where this document has `ElevatorSpec` (static) and `Elevator` (dynamic), and `check_response_floors` (rule 8), which sits in the Loader file but belongs to the Simulator (section 6).
+The skeleton has gaps to fix in P7.1 (tests first): an abstract `Allocator` class with `on_state` and `on_request` (section 3 and `api.md` say otherwise), one `Elevator` class where this document has `ElevatorSpec` (static) and `Elevator` (dynamic), `config: dict` where this document has the classes `SimulationConfig` and `ElevatorSpec`, a class `Simulator` where this document says `Simulation`, and `check_response_floors` (rule 8), which sits in the Loader file but belongs to the Simulator (section 6).
 
 ## 2. Class diagrams
 ```mermaid
@@ -47,7 +47,7 @@ classDiagram
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state, passengers and queue. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
-- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv)`, `travel_time`, `stop_time`.
+- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv)`, `travel_time`, `stop_time`, `boarding_time`.
 - **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. Metrics groups rows by the id before the suffix and counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. The generator makes only ids like `R<n>`. **Not in the contract:** it is a proposal to the lecturer (Q-1). A file from another generator with `-` in its ids may be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`.
 - **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). Our proposal: `morning` up from `lobby_floor`, `evening` down to it, `lunch` both ways. Details, times and distributions are fixed in P7.2. Every random draw comes from the seed (C5).
@@ -102,7 +102,7 @@ sequenceDiagram
 
 **Stop time** (`stop_time`, a pure function): `door_open_s + (leaving + boarding) * boarding_time + door_close_s`.
 
-**Random boarding time (D6).** In the Simulator each passenger draws **one** value, used for boarding and for leaving (contract 7: the same time is used for leaving). The value is from `random.Random(f"{seed}:{request_id}")`, a normal distribution, replaced by `min` if smaller. A string seed gives the same numbers on every run (Python documentation, not verified here). `R5-2` is a new id, so it draws again. The Allocator has no randomness (C5) and uses `mean`.
+**Random boarding time (D6).** In the Simulator each passenger draws **one** value, used for boarding and for leaving (contract 7: the same time is used for leaving). It is a pure function, `boarding_time(seed, request_id, spec)` in `sim/boarding.py`: one standard normal value `z` from `random.Random(f"{seed}:{request_id}")`, then `max(min, mean + std*z)` with the `spec` of the elevator the passenger boards. So `z` depends only on the seed and the `request_id` (D6). A string seed gives the same numbers on every run (Python documentation, not verified here). `R5-2` is a new id, so it draws again. The Allocator has no randomness (C5) and uses `mean`.
 
 **Two copies of the formulas, on purpose (D14).** The Allocator keeps its own model (contract 8), so `travel_time`, `stop_time` and the stop-order rule exist in the Simulator and in the Allocator. A test runs a small scenario and checks that the allocator's estimate of the total time is close to the simulated one.
 

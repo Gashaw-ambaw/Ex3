@@ -21,7 +21,7 @@ The system has three parts:
 | A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/example.config.json` |
 | A7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |
 | A8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |
-| A9 | Testing strategy | `docs/stp.md`, `docs/std.md`, `tests/` |
+| A9 | Testing strategy | `docs/stp.md`, `docs/std.md`, `tests/`, `.github/workflows/test.yml` |
 | A10 | Output format | `output.csv` as in contract section 12, `src/elevator_sim/formats/output.py` |
 | A11 | ESP32 | `firmware/esp32/`, `src/elevator_sim/comm/`. **Best effort**, only after the lecturer's guidance. Minimum (our assumption): the ESP32 receives a Request and returns a Response over BLE or WiFi |
 | A12 | Conclusion | `docs/results.md` |
