@@ -71,7 +71,7 @@ All dates are ESTIMATE. Planned submission is 29/12; 30-31/12 are a reserve (the
 **Assumptions**
 - A11 needs an ESP32 board and the lecturer's guidance. The lecturer handed out an ESP32-S3-Zero board that connects to the PC; the guidance is not available yet.
 - The class contract may change; any change is recorded in the project documents.
-- The assignment's Q&A points to a course repo with JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Not checked yet.
+- The assignment's Q&A points to a course repo with JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Checked 21/12: it holds only a README about folder names, with no formats or benchmarks.
 
 **Risks**
 None recorded yet. Only important risks are added here, when they appear (what, effect, response).

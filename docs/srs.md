@@ -74,21 +74,23 @@ Questions not decided yet. Settled decisions go to `decisions.md`.
 - **Q-2** Out of service elevators: the SOW leaves them out of scope, but the lecturer said the state could be a dynamic parameter and that the algorithm should not allocate to a faulty elevator. `ElevatorState` has no such field, so supporting it needs a contract change (a proposal to the lecturer). To ask the lecturer.
 - **Q-3** A soft cap on the wait in the smarter allocator, to avoid starvation. The lecturer allows other objectives if they are defined formally. Decide in P8, if the maximum wait is high.
 - **Q-4** When is `ElevatorState` sent: before each request, or at fixed intervals? Decide in P5 (`api.md`); NFR-02 depends on it.
+- **Q-5** The language and the link of the allocator on the ESP32 (MicroPython or C++; BLE, WiFi or USB). NFR-04 says the allocator moves unchanged, which holds only if the board runs the same language. Decide after the lecturer's guidance (D1).
 
 ## 8. Traceability
-Requirement -> use case -> test case. The test case column is filled in P6 (`std.md`).
+Requirement -> use case -> component (`sdd.md`) -> test case. The test case column is filled in P6 (`std.md`).
 
-| Requirement | Use case | Test case |
-|---|---|---|
-| FR-01, FR-02 | UC-03 | P6 |
-| FR-03 | UC-04 | P6 |
-| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | P6 |
-| FR-13 | UC-01, UC-06 | P6 |
-| FR-07, FR-08, FR-09 | UC-02 | P6 |
-| FR-10 | UC-02, UC-06 | P6 |
-| FR-11 | UC-02, UC-06 | P6 |
-| FR-14 | UC-05 | P6 |
-| FR-15 | UC-07 | P6 |
-| NFR-01 | UC-01, UC-04 | P6 |
-| NFR-02, NFR-04 | UC-02 | P6 |
-| NFR-03, NFR-05 | UC-01 | P6 |
+| Requirement | Use case | Component | Test case |
+|---|---|---|---|
+| FR-01, FR-02 | UC-03 | CMP-02 | P6 |
+| FR-03 | UC-04 | CMP-01 | P6 |
+| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | P6 |
+| FR-13 | UC-01, UC-06 | CMP-05 | P6 |
+| FR-07, FR-08, FR-09 | UC-02 | CMP-03 | P6 |
+| FR-10 | UC-02, UC-06 | CMP-04 | P6 |
+| FR-11 | UC-02, UC-06 | CMP-04 | P6 |
+| FR-14 | UC-05 | CMP-06 | P6 |
+| FR-15 | UC-07 | CMP-07, CMP-04 | P6 |
+| NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | P6 |
+| NFR-02 | UC-02 | CMP-04 | P6 |
+| NFR-03, NFR-05 | UC-01 | all, CMP-03 | P6 |
+| NFR-04 | UC-02 | CMP-03, CMP-04, CMP-07 | P6 |

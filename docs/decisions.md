@@ -17,3 +17,9 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: two allocators on the same seed then see the same random times, so the comparison is fair.
 - D7. An elevator serves the stops ahead in its direction before turning back, and picks up on the way only passengers going that way.
   Why: the Response names only the elevator, so the simulator needs one fixed rule for the stop order.
+- D8. Seven components: Generator, Loader, Simulator, Allocator, Metrics, GUI, Link. `model` is a shared package, not a component; the output writer stays in the Simulator.
+  Why: each component has its own users or a reason to be replaced alone.
+- D9. The Simulator and the Allocator talk in one process with immutable contract objects; a test sends each message through JSON. The Link looks like an Allocator to the Simulator.
+  Why: simplest way that still shows the contract is enough (NFR-04), and the Simulator does not care where the algorithm runs.
+- D10. The GUI watches the live run through a read-only snapshot of the Simulator.
+  Why: `output.csv` has no positions between stops, and FR-14 asks for an update as time runs.

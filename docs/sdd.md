@@ -1,21 +1,68 @@
 # Software Design Description (SDD)
 
-The architecture of the whole system.
+The architecture of the whole system: which components exist, what each one does, and what crosses the borders between them. Status: DRAFT (P3). IDs `FR-xx`, `NFR-xx`, `Q-n` are in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Classes and formulas are in `edd.md`; message order is in `api.md`.
 
 ## 1. Architecture overview
-Main components (generator, simulator, allocator, output, GUI, PC–ESP link) and a component diagram.
+Seven components (CMP-01..07) and one shared package, `model`. `model` holds the contract types (`Request`, `Response`, `ElevatorState`, the elevator spec). It has no logic, so it is not a component. Every component may import it.
+
+```mermaid
+flowchart LR
+    GEN["CMP-01 Generator"] -- requests.csv --> SIM
+    LOAD["CMP-02 Loader (library)"] -. used by .-> GEN
+    LOAD -. used by .-> SIM
+    SIM["CMP-03 Simulator"] -- "SimulationConfig, Request, ElevatorState" --> ALG["CMP-04 Allocator"]
+    ALG -- Response --> SIM
+    SIM -- "Request (JSON)" --> LINK["CMP-07 Link"]
+    LINK -- Response --> SIM
+    LINK <-- "BLE / WiFi / USB (open)" --> ESP[("Allocator on ESP32")]
+    SIM -- snapshot --> GUI["CMP-06 GUI"]
+    SIM -- output.csv --> MET["CMP-05 Metrics"]
+```
+
+The Simulator talks to one Allocator interface. Behind it is either CMP-04 on the PC or CMP-07, which forwards the same messages to the ESP32 (D9).
 
 ## 2. Component responsibilities
-One short paragraph per component. The simulator and the allocator are separate.
+| ID | Component | Does | Does not | Requirements |
+|---|---|---|---|---|
+| CMP-01 | Generator | Writes `requests.csv` from a configuration, a pattern, a number of requests and the seed. It draws the random requests from the seed (srs C5) | Run a simulation | FR-03, NFR-01 |
+| CMP-02 | Loader | Reads and checks the configuration and `requests.csv` (schema and contract 13 rules). A library called by CMP-01 and CMP-03, not a program | Draw random values | FR-01, FR-02 |
+| CMP-03 | Simulator | Runs virtual time and the speed-up; moves elevators; draws boarding times from the seed; sends each Request at its time only; checks each Response; orders the stops (D7); writes `output.csv`, then calls CMP-05 on it to show the summary (UC-01) | Choose an elevator | FR-04..09, FR-12, FR-16, FR-17, NFR-01, NFR-05 |
+| CMP-04 | Allocator | Gets `SimulationConfig` once, then Requests and ElevatorState; returns a Response. Nearest first, then one smarter method. Keeps its own model of each elevator and corrects it from each ElevatorState | Import the Simulator; use randomness; read or write files | FR-10, FR-11, NFR-02, NFR-04 |
+| CMP-05 | Metrics | Reads `output.csv` and computes the sum of total times, mean wait, mean ride, mean and maximum total time and maximum wait. Works on any valid `output.csv` | Run a simulation | FR-13 |
+| CMP-06 | GUI | Draws the floors and the elevators from the Simulator's snapshot as time runs (D10) | Change the run; start or stop it | FR-14 |
+| CMP-07 | Link | Looks like an Allocator to the Simulator; turns each message into JSON (contract), sends it to the ESP32 and returns the Response | Choose an elevator. Best effort (D1) | FR-15 |
+
+Writing `output.csv` is part of CMP-03: only the Simulator knows what happened.
 
 ## 3. Interfaces
-Which messages cross each border (see `api.md` and `docs/contract/`).
+| Border | What crosses | How |
+|---|---|---|
+| CMP-01 -> CMP-03 | `requests.csv` (contract 11) | File |
+| CMP-02 <- CMP-01, CMP-03 | Configuration and CSV to check; error with file, line or key, and rule | Function call |
+| CMP-03 -> CMP-04 | `SimulationConfig` once (contract 4); `Request` (contract 9); `ElevatorState` (contract 8) | In-process call with immutable `model` objects (D9) |
+| CMP-04 -> CMP-03 | `Response` (contract 10) | Return value |
+| CMP-03 <-> CMP-07 | The same four messages | As above; CMP-07 sends them on as JSON |
+| CMP-03 -> CMP-06 | Snapshot: floor, doors and load of each elevator at the current time | Read only. An internal type of the Simulator, not a contract message; defined in `edd.md` |
+| CMP-03 -> CMP-05 | `output.csv` (contract 12) | File |
+
+A test sends every message through JSON and back, and checks it against the schema. It shows that the contract is enough and that CMP-04 uses nothing else (NFR-04). When `ElevatorState` is sent: Q-4, decided in `api.md`.
 
 ## 4. Data flow
-Request file -> simulator -> allocator -> output file.
+1. The user starts CMP-01 and gets `requests.csv`.
+2. The user starts a run (UC-01). CMP-03 asks CMP-02 to check the files (UC-03).
+3. CMP-03 sends `SimulationConfig` to the Allocator (CMP-04, or CMP-07).
+4. Virtual time runs. At each request time CMP-03 sends the Request and the ElevatorState messages; the Allocator returns a Response; CMP-03 checks it and records ASSIGN (UC-02).
+5. CMP-03 moves the elevators, draws boarding times, and records PICKUP and DROPOFF. CMP-06 draws each step if it is on.
+6. At the end CMP-03 writes `output.csv` and calls CMP-05 on it to show the summary (UC-01 step 6). CMP-05 also runs alone on any valid `output.csv`.
 
 ## 5. Deployment
-What runs on the PC and what runs on the ESP32.
+| Where | What runs |
+|---|---|
+| PC | CMP-01, CMP-02, CMP-03, CMP-05, CMP-06, CMP-07, and CMP-04 when not on the board |
+| ESP32 | CMP-04 only, with the `model` types. Gets `SimulationConfig` once at the start |
+
+All components run on Windows and macOS (NFR-03). The language on the board (MicroPython or C++) and the link (BLE, WiFi or USB) wait for the lecturer's guidance (D1, `srs.md` Q-5). CMP-04 therefore uses no outside libraries and only the contract messages. **Risk:** if the board needs C++, CMP-04 is rewritten and only the messages stay.
 
 ## 6. Design decisions
-Pointers to `decisions.md`.
+- D1: ESP32 is best effort. D3, D4: objective and capacity. D6: boarding time depends only on the seed and `request_id`. D7: stop order.
+- D8: seven components. D9: the border between Simulator and Allocator. D10: the GUI watches the live run.

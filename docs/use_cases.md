@@ -1,6 +1,6 @@
 # Use Cases
 
-How users and components interact with the system. One goal each. Status: DRAFT (P2). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
+How users and components interact with the system. One goal each. Status: DRAFT (P2). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`; `CMP-nn` are in `sdd.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## Actors
 | Actor | Role |
@@ -35,7 +35,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 3. The simulator sends the SimulationConfig to the allocator once, then starts virtual time. Requests with the same time are sent in `request_id` order (contract 11).
 4. At the time of each request the simulator sends it to the allocator (UC-02).
 5. Between requests the elevators move, doors open, and passengers board and exit. Each elevator orders its stops by FR-16. Boarding times come from the seed (FR-06).
-6. When all requests are served, the simulator writes `output.csv` and shows the summary (FR-13).
+6. When all requests are served, the simulator writes `output.csv`, then runs Metrics (CMP-05) on it and shows the summary (FR-13).
 
 **Alternative flows**
 - 2a. Input is invalid: UC-03; the run does not start.
