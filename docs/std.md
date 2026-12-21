@@ -56,6 +56,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 
 | Date | Environment (OS) | Command | Result (passed/failed) | MEASURED/ESTIMATE | Notes |
 |---|---|---|---|---|---|
+| 21/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 3 passed | MEASURED (0.81 s) | TC-01 to TC-03 only (the skeleton smoke tests). Run by the developer |
 
 ## 3. Acceptance criteria
 | AC | Tests |
