@@ -1,3 +1,4 @@
+# Smoke tests: the package imports, and the sample files have the contract shape.
 import json
 from pathlib import Path
 
@@ -8,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_package_imports():
     import elevator_sim  # noqa: F401
-    from elevator_sim.allocation import base, nearest  # noqa: F401
+    from elevator_sim.allocation import nearest  # noqa: F401
     from elevator_sim.comm import __name__ as _comm  # noqa: F401
     from elevator_sim.formats import config_loader, generator, output  # noqa: F401
     from elevator_sim.gui import __name__ as _gui  # noqa: F401

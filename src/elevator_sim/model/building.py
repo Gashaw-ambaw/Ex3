@@ -1,25 +1,45 @@
-"""Building (contract section 5)."""
+"""SimulationConfig, Building and BuildingMetadata (contract sections 4-6)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Optional
+from dataclasses import dataclass
 
-from .elevator import Elevator
-
-# Contract `Floors`: {"min": int, "max": int} or an explicit list of ints.
-Floors = dict | list
+from .elevator import ElevatorSpec
 
 
-@dataclass
+@dataclass(frozen=True)
+class BuildingMetadata:
+    """Optional hints about the building."""
+
+    building_type: str | None = None
+    lobby_floor: int | None = None
+    occupants: int | None = None
+    timezone: str | None = None
+    notes: str | None = None
+
+
+@dataclass(frozen=True)
 class Building:
     """Building definition: floors and its elevators (static data only)."""
 
     name: str
-    floors: Floors
-    elevators: list[Elevator] = field(default_factory=list)
-    address: Optional[str] = None
-    metadata: Optional[dict[str, Any]] = None  # BuildingMetadata, contract section 6
+    floors: tuple[int, ...]  # sorted; a contract range is expanded by the Loader
+    elevators: tuple[ElevatorSpec, ...]
+    address: str | None = None
+    metadata: BuildingMetadata | None = None
 
-    def floor_set(self) -> set[int]:
-        """Return all floors of the building as a set."""
-        raise NotImplementedError
+
+@dataclass(frozen=True)
+class SimulationConfig:
+    """Root of the configuration file, sent once to the allocator."""
+
+    seed: int
+    building: Building
+
+    @property
+    def elevators(self) -> tuple[ElevatorSpec, ...]:
+        """The elevators, in configuration order."""
+        return self.building.elevators
+
+    def floor_set(self) -> frozenset[int]:
+        """All floors of the building."""
+        return frozenset(self.building.floors)

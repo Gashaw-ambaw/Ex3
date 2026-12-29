@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
-@dataclass
+@dataclass(frozen=True)
 class Request:
     """One passenger call: at `time_s`, from floor `src` to floor `dst`."""
 
@@ -14,7 +14,7 @@ class Request:
     dst: int
 
 
-@dataclass
+@dataclass(frozen=True)
 class Response:
     """Allocator answer: which elevator serves the request."""
 
