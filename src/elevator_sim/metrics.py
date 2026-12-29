@@ -85,14 +85,23 @@ def _mean(values: list[float]) -> float | None:
 
 
 def _read(path: str | Path, header: list[str]):
-    """Yield (line number, row as a dict) of a CSV file, after a check of the header and the number of fields."""
+    """Yield (line number, row as a dict) of a CSV file, after a check of the header and the number of fields.
+
+    Lines with only spaces are skipped at the end of the file. Between the rows they are an error.
+    """
     with Path(path).open(encoding="utf-8-sig", newline="") as file:  # -sig: a BOM is allowed
         reader = csv.reader(file)
         if next(reader, None) != header:
             raise ValueError(f"{path}: line 1: the header must be {','.join(header)}")
+        blank = None  # line number of the first line of spaces, if no row came after it yet
         for fields in reader:
             if not fields:
                 continue  # an empty line
+            if len(fields) == 1 and not fields[0].strip():
+                blank = blank or reader.line_num
+                continue
+            if blank:
+                raise ValueError(f"{path}: line {blank}: expected {len(header)} fields, found 1")
             if len(fields) != len(header):
                 raise ValueError(f"{path}: line {reader.line_num}: expected {len(header)} fields, found {len(fields)}")
             yield reader.line_num, dict(zip(header, fields))

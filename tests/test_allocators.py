@@ -112,6 +112,32 @@ def test_empty_queue(t, floor, phase, next_event_s):
     assert model.next_event_s == 102.0
 
 
+@pytest.mark.parametrize("early", [pytest.param(0.0, id="same time"), pytest.param(1e-12, id="float error")])
+def test_doors_that_open_at_once(early):
+    """With door_open_s = 0 the doors open at the moment of arrival. The report proves it, so the stop is not lost."""
+    model = ElevatorModel(replace(make_spec(ALL), initial_floor=0, max_persons=1, door_open_s=0.0))
+    model.add(Request("R1", 0.0, 0, 9), 0.0)
+    model.add(Request("R2", 0.0, 5, 9), 0.0)
+    model.update(4.0, report(4.0, 0, (5, 9), persons=1))
+    arrival = model.next_event_s
+    t = arrival - early
+    model.update(t, report(t, 5, (9,), persons=1))  # R2 is left behind and calls again
+    assert (ids(model.riders), ids(model.waiting), model.queue, model.phase) == (["R1"], [], (9,), OPEN)
+    assert model.next_event_s == pytest.approx(arrival + 2.5)  # nobody boards, the doors close
+
+
+def test_event_at_the_time_of_the_request_has_not_happened():
+    """A request comes before an elevator event at the same time: the floor is still first in the queue."""
+    model = ElevatorModel(replace(make_spec(ALL), initial_floor=0, door_open_s=0.0))
+    model.add(Request("R1", 0.0, 5, 9), 0.0)
+    arrival = model.next_event_s
+    model.update(arrival, report(arrival, 5, (5, 9), persons=0))
+    assert ids(model.waiting) == ["R1"]
+    model.add(Request("R2", arrival, 5, 9), arrival)
+    model.step()
+    assert ids(model.step()[1]) == ["R1", "R2"]
+
+
 @pytest.mark.parametrize(
     "calls, src, dst, expected",
     [

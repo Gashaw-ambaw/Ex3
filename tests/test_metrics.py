@@ -81,6 +81,20 @@ def test_no_summary_of_a_bad_file(files, rows, ids, message):
         summarize(*files(rows, *ids))
 
 
+def test_blank_lines_at_the_end(files):
+    """Lines with only spaces or tabs after the last row are skipped."""
+    expected = summarize(*files(TWO_PASSENGERS, "R1", "R2"))
+    output, requests = files(TWO_PASSENGERS + "  \n\t\n\n ", "R1", "R2")
+    requests.write_text(requests.read_text(encoding="utf-8") + "   \n", encoding="utf-8")
+    assert summarize(output, requests) == expected
+
+
+def test_blank_line_between_rows(files):
+    """A line of spaces is skipped only at the end of the file."""
+    with pytest.raises(ValueError, match="line 2: expected 7 fields, found 1"):
+        summarize(*files("  \n" + TWO_PASSENGERS, "R1", "R2"))
+
+
 def test_wrong_header(files):
     output, requests = files(TWO_PASSENGERS, "R1", "R2")
     with pytest.raises(ValueError, match="requests.csv.*header"):

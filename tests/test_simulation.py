@@ -1,4 +1,5 @@
 # Scenario tests of the event loop: the hand-computed examples, message order, bad answers and edge cases.
+import copy
 import csv
 import random
 import re
@@ -326,6 +327,52 @@ def test_wrong_model_never_stops_the_run(allocator):
         rows = run(config, *requests, allocator=allocator())
         delivered = [original_id(r["request_id"], {q.request_id for q in requests}) for r in rows if r["event"] == "DROPOFF"]
         assert sorted(delivered) == sorted(q.request_id for q in requests), seed
+
+
+class ComparingAllocator(NearestAllocator):
+    """Nearest that compares every model with the simulated elevator, right after the update."""
+
+    def allocate(self, request, states):
+        for state, elevator in zip(states, self.simulation.elevators):
+            specs = {id(elevator.spec): elevator.spec}  # shared, not copied: much faster
+            model = copy.deepcopy(self.models[state.elevator_id], dict(specs))
+            model.update(request.time_s, state)
+            real = copy.deepcopy(elevator, dict(specs))
+            # Events at this very moment may be done in one and still wait in the other: do them in both.
+            while model.next_event_s is not None and model.next_event_s <= request.time_s + 1e-6:
+                model.step()
+            while real.next_event_s is not None and real.next_event_s <= request.time_s + 1e-6:
+                real.step(real.next_event_s)
+            assert self.view(model) == self.view(real), (request, state)
+            assert model.next_event_s == (real.next_event_s and pytest.approx(real.next_event_s, abs=1e-6))
+        return super().allocate(request, states)
+
+    @staticmethod
+    def view(e):
+        riders, waiting = ([p.request_id for p in group] for group in (e.riders, e.waiting))
+        return riders, waiting, e.phase, e.direction, e.queue, e._floor
+
+
+@pytest.mark.parametrize("mean", [1.0, 0.85])  # 0.85: a sum and a product of it differ by a float error
+@pytest.mark.parametrize("door_close_s", [0, 2.5])
+@pytest.mark.parametrize("door_open_s", [0, 2.0])
+def test_model_follows_the_simulator(door_open_s, door_close_s, mean):
+    """With std = 0 the allocator's model is never wrong. 40 fixed seeds, 1 to 3 places, many equal times."""
+    for seed in range(40):
+        rng = random.Random(seed)
+        base = config_with(*(rng.randint(0, 7) for _ in range(rng.randint(1, 3))), max_persons=rng.randint(1, 3))
+        values = {"door_open_s": door_open_s, "door_close_s": door_close_s, "boarding_time_s": BoardingTime(mean, 0, 0)}
+        if seed % 2:  # whole seconds, for more equal times
+            values |= {"max_speed_floors_per_s": 1.0, "acceleration_floors_per_s2": 1.0}
+        specs = tuple(replace(e, **values) for e in base.elevators)
+        config = replace(base, building=replace(base.building, elevators=specs))
+        requests, t = [], 0.0
+        for n in range(25):
+            t += rng.choice([0, rng.randint(0, 5), rng.uniform(0, 10)])
+            requests.append(Request(f"R{n}", t, *rng.sample(range(8), 2)))
+        allocator = ComparingAllocator()
+        allocator.simulation = Simulation(config, allocator)
+        allocator.simulation.run(requests)
 
 
 def test_allocate_time_printed(tmp_path, capsys):

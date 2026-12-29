@@ -10,6 +10,7 @@ from ..model.request import Request
 
 IDLE, MOVING, OPENING, OPEN = "idle", "moving", "opening", "open"  # OPEN: boarding, then closing
 ROUNDING = 1e-9  # floors; hides float errors such as 4.999999999999999 instead of 5
+SAME_TIME = 1e-6  # seconds; two sums of the same times may differ by a float error
 
 
 # --- Copies of the formulas (EDD section 5) ---
@@ -103,6 +104,9 @@ class ElevatorModel:
         self._extra = 0  # an old difference is mostly a matter of seconds: here it would count someone twice
         while self.next_event_s is not None and self.next_event_s < t:
             self.step()
+        # An event at `t` itself may have happened or not. It has, if the stop here is no longer in the queue.
+        while self._stop_is_done(state) and self.next_event_s is not None and self.next_event_s <= t + SAME_TIME:
+            self.step()
         at_reported_floor = self._floor == state.floor
         if self.phase == OPENING and at_reported_floor and (not state.queue or state.queue[0] != self._floor):
             self.step()  # the stop is no longer in the queue, so the doors have opened
@@ -160,6 +164,10 @@ class ElevatorModel:
         model._extra, model._phase_start_s = self._extra, self._phase_start_s
         model._floor, model._target = self._floor, self._target
         return model
+
+    def _stop_is_done(self, state: ElevatorState) -> bool:
+        """The model's next stop is the reported floor, but in the report it is not the next stop any more."""
+        return self.queue[:1] == (state.floor,) and state.queue[:1] != (state.floor,)
 
     def _who_is_left(self, queue) -> tuple:
         """The three rules of D18: riders and waiting passengers, after a look at the reported queue."""
