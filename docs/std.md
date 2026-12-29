@@ -68,6 +68,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 253 passed | MEASURED (2.76 s) | After P7 step 2b: also TC-20, TC-26, TC-46, all of TC-21, and tests of the allocator's model (empty queue, `expected_full` always ends, random runs with a wrong model). Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 286 passed | MEASURED (3.13 s) | After P7 step 3: also TC-35, TC-32, and tests of the generator (order of equal times, direction, entrance, peak, `day`). Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 301 passed | MEASURED (10.45 s) | After P7 step 4: also TC-24, TC-25, TC-36, and tests of bad files. `summarize` gives the same numbers as the tables already in `results.md`. Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 317 passed | MEASURED (17.28 s) | Before P7 step 5: also tests of doors that open at once (`door_open_s = 0`), the allocator's model against the Simulator on random runs with `std = 0` (`test_model_follows_the_simulator`), lines of spaces in a CSV, and `compare.py`. Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |

@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7 steps 1a to 4 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). Next is step 5 (the smarter allocator). There are 301 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a to 4 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). Next is step 5 (the smarter allocator). There are 317 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -48,6 +48,13 @@ The run prints a summary. To summarize a run that is already on the disk:
 
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.metrics --output out/output.csv --requests data/requests_sample.csv
+```
+
+## Compare allocators
+Runs every seed, pattern and allocator, and writes one table to `out/compare/table.csv`. With `PYTHONPATH` set as above:
+
+```powershell
+.\.venv\Scripts\python -m elevator_sim.compare --config config/example.config.json --seeds 42 1 2 --patterns morning evening --count 100
 ```
 
 ## Generate requests

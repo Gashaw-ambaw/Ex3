@@ -41,3 +41,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: the queue holds floors, not passengers, so only a missing floor proves anything.
 - D19. The generator draws peak-shaped patterns (`morning`, `lunch`, `evening`, `day`): 80% of the calls follow the pattern and 20% are random; 80% of the entrance trips use the lobby.
   Why: the lecturer asks for realistic patterns; the numbers are our choice, because we have no data.
+- D20. In the cost of Insertion, a passenger left behind calls again in the same elevator.
+  Why: their delay is counted without an invented penalty.
