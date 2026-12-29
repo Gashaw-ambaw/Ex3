@@ -5,7 +5,6 @@ How we test and when we are done. Status: DRAFT (P6). IDs: `FR-xx`, `NFR-xx`, `Q
 ## 1. Scope
 - **Tested:** CMP-01 to CMP-06 and the contract messages (`srs.md` section 8 maps each requirement to its tests).
 - **Not tested:** CMP-07 and FR-15 (ESP32). They wait for the lecturer's guidance (D1) and are marked **BLOCKED** (section 6).
-- Tests that depend on an open question are marked "Depends on Q-n" in `std.md`. If the lecturer answers differently, only those tests change.
 
 ## 2. Test levels
 All levels run with `pytest`, and `jsonschema` checks the schema. No other test tool (rejected ones: `tools_report.md`).
@@ -36,7 +35,7 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 - In every code step the test is written before the code, and at the start of the step all earlier tests are green.
 
 **Exit**
-1. Every FR and NFR has at least one test that ran and passed, except FR-15, which is BLOCKED. Tests marked "Depends on Q-n" (Q-1, Q-6) are written to the temporary convention, must pass, and change only if the lecturer decides otherwise. Q-2 and Q-5 have no tests.
+1. Every FR and NFR has at least one test that ran and passed, except FR-15, which is BLOCKED. Q-2 and Q-5 are open and have no tests.
 2. AC-1 to AC-7 are linked to tests in `std.md` section 3, and all pass.
 3. No open "important" finding from `/code-review`.
 
@@ -49,6 +48,6 @@ Test cases, the run log and the reference scenarios: `std.md`.
 1. **ESP is not tested** (D1). FR-15 stays BLOCKED.
 2. **macOS is tested only through the CI**, and until it runs NFR-03 is ESTIMATE.
 3. **The GUI drawing is checked by hand.** The automatic tests check the data and that the window opens.
-4. **Q-1, Q-2, Q-5 and Q-6 are open.** Tests that depend on them may change.
+4. **Q-2 and Q-5 are open.** They have no tests yet.
 5. **Insertion may not beat Nearest** in the generated scenarios S2 and S3. That is a result to report in `results.md`, not a failure (D15).
 6. **`tkinter` on macOS** may need a separate install (`tools_report.md`, not verified). Where there is no display the smoke test skips, so the CI may not prove the window.

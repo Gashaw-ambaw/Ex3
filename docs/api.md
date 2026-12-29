@@ -17,8 +17,8 @@ The Simulator fills `persons` in MSG-02 and not `load_kg` (both are optional in 
 ## 2. Order (Q-4 closed, D11)
 1. MSG-01, once.
 2. For each Request, at its time: MSG-02 for **every** elevator, in configuration order, then MSG-03, then the allocator returns MSG-04.
-3. Requests with the same time are sent in `request_id` order (contract 11). Our reading is string order, so `R10` comes before `R2`; to confirm with the lecturer (Q-6).
-4. A repeated request after a full elevator (FR-17) is sent as MSG-03 at the moment the doors are fully open, with the same steps. The id convention (`R5-2`) is temporary and not in the contract (Q-1).
+3. Requests with the same time are sent in `request_id` order (contract 11). The id is a string, so the order is text order: `R10` comes before `R2` (Q-6).
+4. A repeated request after a full elevator (FR-17) is sent as MSG-03 at the moment the doors are fully open, with the same steps. Its id is `R5-2`, then `R5-3`: our rule, not in the contract (Q-1).
 
 Why: the order depends only on virtual time, so it is the same on every run (NFR-01) and does not depend on real time. NFR-02 measures only the allocator's computing time.
 

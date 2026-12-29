@@ -8,6 +8,7 @@ from pathlib import Path
 from .allocation.insertion import InsertionAllocator
 from .allocation.nearest import NearestAllocator
 from .formats.config_loader import load_config, load_requests
+from .formats.output import check_output
 from .gui.pace import MAX_SPEED, MIN_SPEED
 from .metrics import format_summary, summarize
 from .sim.engine import Simulation
@@ -45,6 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         config = load_config(args.config)
         requests = load_requests(args.requests, config)
+        check_output(args.out, args.config, args.requests)
         simulation = Simulation(config, ALLOCATORS[args.allocator]())
         simulation.start(requests)
         if args.gui:

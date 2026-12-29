@@ -40,7 +40,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 **Alternative flows**
 - 2a. Input is invalid: UC-03; the run does not start.
 - 4a. The allocator's Response is invalid: the run stops with an error (FR-08).
-- 5a. An elevator arrives full: the passenger does not board, and the simulator sends a new request with a new `request_id` (FR-17). How the first request is counted: Q-1 (temporary convention in `srs.md`: ids `R5`, `R5-2`).
+- 5a. An elevator arrives full: the passenger does not board, and the simulator sends a new request with a new `request_id` (FR-17). The ids are `R5`, `R5-2`, and the times count from the first call (Q-1 in `srs.md`).
 - 5b. A passenger calls while the elevator is at `src` and travels its way: before the doors are fully open they board at this stop; later, the doors open again after closing, unless the cabin is full (FR-16, D17).
 
 **Result:** `output.csv` with one row per passenger per event (D5) and the summary. The same inputs, seed and allocator give the same file (NFR-01).

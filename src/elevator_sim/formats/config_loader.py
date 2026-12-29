@@ -50,6 +50,8 @@ def load_requests(path: str | Path, config: SimulationConfig) -> list[Request]:
             rows = list(csv.reader(file))
     except UnicodeDecodeError as error:
         raise ValueError(f"{path}: not a UTF-8 file: {error}") from None
+    except csv.Error as error:  # for example a quote that is never closed
+        raise ValueError(f"{path}: not a valid CSV file: {error}") from None
     while rows and len(rows[-1]) <= 1 and not "".join(rows[-1]).strip():
         rows.pop()  # blank lines at the end of the file
     if not rows or rows[0] != REQUESTS_HEADER:
@@ -69,7 +71,7 @@ def load_requests(path: str | Path, config: SimulationConfig) -> list[Request]:
             raise ValueError(f"{path}: line {line}: {error}") from None
         seen.add(request.request_id)
         requests.append(request)
-    # Rows with equal times are accepted in any order and sorted by id as text (Q-6 is open).
+    # Rows with equal times are accepted in any order and sorted by id as text (Q-6).
     return sorted(requests, key=lambda r: (r.time_s, r.request_id))
 
 

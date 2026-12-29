@@ -89,22 +89,26 @@ def _read(path: str | Path, header: list[str]):
 
     Lines with only spaces are skipped at the end of the file. Between the rows they are an error.
     """
-    with Path(path).open(encoding="utf-8-sig", newline="") as file:  # -sig: a BOM is allowed
-        reader = csv.reader(file)
-        if next(reader, None) != header:
-            raise ValueError(f"{path}: line 1: the header must be {','.join(header)}")
-        blank = None  # line number of the first line of spaces, if no row came after it yet
-        for fields in reader:
-            if not fields:
-                continue  # an empty line
-            if len(fields) == 1 and not fields[0].strip():
-                blank = blank or reader.line_num
-                continue
-            if blank:
-                raise ValueError(f"{path}: line {blank}: expected {len(header)} fields, found 1")
-            if len(fields) != len(header):
-                raise ValueError(f"{path}: line {reader.line_num}: expected {len(header)} fields, found {len(fields)}")
-            yield reader.line_num, dict(zip(header, fields))
+    try:
+        with Path(path).open(encoding="utf-8-sig", newline="") as file:  # -sig: a BOM is allowed
+            reader = csv.reader(file)
+            if next(reader, None) != header:
+                raise ValueError(f"{path}: line 1: the header must be {','.join(header)}")
+            blank = None  # line number of the first line of spaces, if no row came after it yet
+            for fields in reader:
+                if not fields:
+                    continue  # an empty line
+                if len(fields) == 1 and not fields[0].strip():
+                    blank = blank or reader.line_num
+                    continue
+                if blank:
+                    raise ValueError(f"{path}: line {blank}: expected {len(header)} fields, found 1")
+                if len(fields) != len(header):
+                    found = f"expected {len(header)} fields, found {len(fields)}"
+                    raise ValueError(f"{path}: line {reader.line_num}: {found}")
+                yield reader.line_num, dict(zip(header, fields))
+    except csv.Error as error:  # for example a quote that is never closed
+        raise ValueError(f"{path}: not a valid CSV file: {error}") from None
 
 
 def main(argv: list[str] | None = None) -> None:

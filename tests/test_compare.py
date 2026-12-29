@@ -42,3 +42,11 @@ def test_bad_count_stops(tmp_path):
     with pytest.raises(SystemExit, match="error: count 0 must be at least 1"):
         compare(tmp_path, "--seeds", "1", "--count", "0")
     assert not (tmp_path / "table.csv").exists()
+
+
+def test_table_cannot_be_written(tmp_path):
+    """TC-49: found before the runs, so no file of a run is written."""
+    (tmp_path / "table.csv").mkdir()
+    with pytest.raises(SystemExit, match="error: "):
+        compare(tmp_path, "--seeds", "1", "--count", "5")
+    assert [path.name for path in tmp_path.iterdir()] == ["table.csv"]

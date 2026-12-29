@@ -302,3 +302,9 @@ def test_requests_not_utf8(tmp_path):
     path.write_bytes(HEADER.encode() + b"R\xff,1.0,0,7\n")
     with pytest.raises(ValueError, match="bad.csv: not a UTF-8 file"):
         load_requests(path, load_config(EXAMPLE))
+
+
+def test_unclosed_quote_in_a_large_file(tmp_path):
+    """TC-09: everything after the quote is one field, larger than the csv module accepts."""
+    rows = '"R0,1.0,0,5\n' + "".join(f"R{i},{i}.0,0,5\n" for i in range(1, 15001))
+    assert "not a valid CSV file" in requests_error(tmp_path, HEADER + rows)

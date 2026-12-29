@@ -12,6 +12,7 @@ from pathlib import Path
 from ..model.building import SimulationConfig
 from ..model.request import Request
 from .config_loader import REQUESTS_HEADER, load_config
+from .output import check_output
 
 # The numbers are our choice (EDD section 2).
 PATTERNS = {  # the parts of each pattern, one window after the other: the share of the trips that go up
@@ -96,7 +97,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", type=Path, default=Path("out/requests.csv"), help="default: out/requests.csv")
     args = parser.parse_args(argv)
     try:
-        requests = generate_requests(load_config(args.config), args.pattern, args.count)
+        config = load_config(args.config)
+        check_output(args.out, args.config)
+        requests = generate_requests(config, args.pattern, args.count)
         write_requests(args.out, requests)
     except (ValueError, OSError) as error:
         raise SystemExit(f"error: {error}") from None

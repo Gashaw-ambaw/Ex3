@@ -14,7 +14,7 @@ import pytest
 from test_messages import validate
 from test_model import make_spec
 
-from elevator_sim.__main__ import main
+from elevator_sim.__main__ import ALLOCATORS, main
 from elevator_sim.allocation.insertion import InsertionAllocator
 from elevator_sim.allocation.nearest import NearestAllocator
 from elevator_sim.formats.config_loader import load_config, load_requests
@@ -198,6 +198,31 @@ def test_bad_input_writes_no_file(tmp_path):
     with pytest.raises(SystemExit, match="bad.csv: line 2: request R1: rule 6"):
         main(["--config", str(EXAMPLE), "--requests", str(bad), "--out", str(out)])
     assert not out.exists()
+
+
+@pytest.mark.parametrize("used_as_output", ["config.json", "requests.csv", "."])
+def test_bad_output_stops_before_the_run(tmp_path, monkeypatch, used_as_output):
+    """TC-49: the output is an input file or a folder. The run does not start, and the inputs stay as they were."""
+    config, requests = tmp_path / "config.json", tmp_path / "requests.csv"
+    config.write_bytes(EXAMPLE.read_bytes())
+    requests.write_bytes(SAMPLE.read_bytes())
+    monkeypatch.setattr(Simulation, "start", lambda *args: pytest.fail("the run started"))
+    with pytest.raises(SystemExit, match="error: "):
+        main(["--config", str(config), "--requests", str(requests), "--out", str(tmp_path / used_as_output)])
+    assert config.read_bytes() == EXAMPLE.read_bytes()
+    assert requests.read_bytes() == SAMPLE.read_bytes()
+
+
+def test_failed_run_keeps_the_old_output(tmp_path, monkeypatch):
+    """TC-49: a run that stops in the middle does not change an old output and does not create a new one."""
+    monkeypatch.setitem(ALLOCATORS, "nearest", lambda: FakeAllocator(None))
+    old, new = tmp_path / "old.csv", tmp_path / "new.csv"
+    old.write_text("old run", encoding="utf-8")
+    for out in (old, new):
+        with pytest.raises(SystemExit, match="no Response"):
+            main(["--config", str(EXAMPLE), "--requests", str(SAMPLE), "--out", str(out)])
+    assert old.read_text(encoding="utf-8") == "old run"
+    assert not new.exists()
 
 
 def test_full_elevator_all_rows():

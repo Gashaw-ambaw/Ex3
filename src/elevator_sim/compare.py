@@ -12,6 +12,7 @@ from pathlib import Path
 from .__main__ import ALLOCATORS
 from .formats.config_loader import load_config, load_requests
 from .formats.generator import PATTERNS, generate_requests, write_requests
+from .formats.output import check_output
 from .metrics import summarize
 from .model.building import SimulationConfig
 from .sim.engine import Simulation
@@ -54,8 +55,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", type=Path, default=Path("out/compare"), help="folder, default: out/compare")
     args = parser.parse_args(argv)
     try:
-        rows = compare(load_config(args.config), args.seeds, args.patterns, args.allocators, args.count, args.out)
+        config = load_config(args.config)
         table = args.out / "table.csv"
+        check_output(table, args.config)
+        rows = compare(config, args.seeds, args.patterns, args.allocators, args.count, args.out)
         with table.open("w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(file, list(rows[0]), lineterminator="\n")
             writer.writeheader()

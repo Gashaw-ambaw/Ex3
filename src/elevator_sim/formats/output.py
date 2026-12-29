@@ -1,6 +1,6 @@
 """EventLog: collects the ASSIGN, PICKUP and DROPOFF rows and writes output.csv (contract 12).
 
-Also `original_id`: which input request a retry belongs to.
+Also `original_id`: which input request a retry belongs to, and `check_output`: can the output file be written.
 """
 from __future__ import annotations
 
@@ -17,6 +17,23 @@ def original_id(request_id: str, input_ids) -> str:
     An id of the input is itself. Any other id is a retry: its original is the id without the last "-n".
     """
     return request_id if request_id in input_ids else request_id.rpartition("-")[0]
+
+
+def check_output(path: str | Path, *inputs: str | Path) -> None:
+    """Stop before a run if `path` is one of the input files or cannot be written. No file is changed.
+
+    `samefile` compares the files and not the names, so another spelling of the path or a link is found too.
+    """
+    path = Path(path)
+    if path.exists():
+        for name in inputs:
+            if path.samefile(name):
+                raise ValueError(f"{path}: the output is also an input file ({name})")
+        path.open("r+b").close()  # opens for writing, and keeps the content
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.open("xb").close()
+        path.unlink()
 
 
 class EventLog:

@@ -48,6 +48,15 @@ def test_generator(tmp_path, pattern):
     assert {r.request_id for r in requests} == {f"R{n}" for n in range(1, 101)}
 
 
+def test_output_is_the_config(tmp_path):
+    """TC-49: the generator does not write over its configuration."""
+    config = tmp_path / "config.json"
+    config.write_bytes(EXAMPLE.read_bytes())
+    with pytest.raises(SystemExit, match="is also an input file"):
+        main(["--config", str(config), "--pattern", "morning", "--count", "5", "--out", str(config)])
+    assert config.read_bytes() == EXAMPLE.read_bytes()
+
+
 @pytest.mark.parametrize(
     "text, count",
     [

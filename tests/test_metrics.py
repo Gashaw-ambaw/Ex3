@@ -125,3 +125,9 @@ def test_baseline():
     summary = summarize(ROOT / "data/baseline/nearest_sample_output.csv", ROOT / "data/requests_sample.csv")
     rounded = [round(summary[key], 2) for key in ("sum_total_s", "mean_wait_s", "max_wait_s")]
     assert rounded == [288.11, 32.23, 70.41]
+
+
+def test_unclosed_quote_in_a_large_file(files):
+    output, requests = files('"' + TWO_PASSENGERS * 1000, "R1", "R2")
+    with pytest.raises(ValueError, match="output.csv: not a valid CSV file"):
+        summarize(output, requests)

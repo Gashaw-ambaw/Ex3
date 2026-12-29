@@ -71,12 +71,16 @@ The class contract in `docs/contract/` is fixed: no extra keys, and it is not ed
 
 ## 7. Open questions
 Questions not decided yet. Settled decisions go to `decisions.md`.
-- **Q-1** An elevator that arrives full anyway: contract 9 says the passenger sends a new request. How is the first request counted in the objective? It has ASSIGN but no PICKUP or DROPOFF. The contract and the lectures do not say. **Temporary convention (`edd.md` section 2), to propose to the lecturer:** the repeated request gets the first id plus a suffix (`R5`, `R5-2`); an id that is not in `requests.csv` is a repeat, and its first id is the id without the last `-n`; Metrics counts from the first ASSIGN to the last DROPOFF. The repeated request is sent at the moment the doors open. When the elevator is full, who boards first (by ASSIGN order, then `request_id`) is our choice; the contract and the lectures do not say. Also, `persons` in `ElevatorState` is optional: without it the allocator counts passengers from its own assignments. Also our choice, to confirm: a passenger who calls while a full elevator already stands at the floor sends no new request, because the elevator has not *arrived* full for them (D17). To ask as well: should a repeated request keep its place by the time of the first call? Today it gets a new place, and under overload a later caller can board first (`results.md`, "Known limitations").
+- **Q-1** (closed 29/12, our decision) An elevator arrives full: contract 9 says that the passenger sends a new request with a new `request_id`, but not how to name or count it. **Rule:** the repeats of `R5` are `R5-2`, `R5-3`, and the wait and the total time count from the first call. An id that is not in `requests.csv` is a repeat, and its first id is the id without the last `-n` (`edd.md` section 2). **Why:** the time lost by a full elevator stays in the objective, and Metrics can group the calls of one passenger from the files alone. Details, as the code works:
+  - The repeat is sent when the doors are fully open. A full elevator does not open again for it (D17).
+  - Who boards first: by ASSIGN order, then by `request_id`. A repeat gets a new place, so under overload a later caller can board first (`results.md`, "Known limitations").
+  - A passenger who calls while a full elevator already stands at the floor sends no new request, because it did not *arrive* full for them (D17).
+  - Without `persons` (optional in `ElevatorState`), the allocator counts passengers from its own assignments.
 - **Q-2** Out of service elevators: the SOW leaves them out of scope, but the lecturer said the state could be a dynamic parameter and that the algorithm should not allocate to a faulty elevator. `ElevatorState` has no such field, so supporting it needs a contract change (a proposal to the lecturer). To ask the lecturer.
 - **Q-3** A soft cap on the wait in the smarter allocator, to avoid starvation. The lecturer allows other objectives if they are defined formally. Decide in P8, if the maximum wait is high.
 - **Q-4** (closed in P5) When is `ElevatorState` sent? Before each Request, for every elevator (`api.md` section 2, D11). NFR-02 then measures computing time only.
 - **Q-5** The language and the link of the allocator on the ESP32 (MicroPython or C++; BLE, WiFi or USB). NFR-04 says the allocator moves unchanged, which holds only if the board runs the same language. Decide after the lecturer's guidance (D1). Assumption, **not verified**: MicroPython on the board, with CMP-04 in plain Python and no outside libraries (`edd.md`). **Checked 29/12:** `dataclasses` and `typing` are not in the MicroPython library list (`tools_report.md`), and `model` uses `dataclasses`. The allocator's own model is written without them; `model` is looked at after the guidance.
-- **Q-6** Contract 11 sorts requests with equal times "by `request_id`" without saying how. Our reading is string order (`R10` before `R2`). To confirm with the lecturer.
+- **Q-6** (closed 29/12, our decision) Contract 11 sorts requests with equal times by `request_id`. The contract defines `request_id` as a string, so the order is text order: `R10` before `R2`.
 - **Q-7** When is the ESP32 guidance given, and what is the minimum for assignment item 11? Our assumption: the board receives a Request and returns a Response over BLE or WiFi (`sow.md` A11). If another board is handed out, when? To ask the lecturer.
 
 ## 8. Traceability
@@ -85,8 +89,8 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 | Requirement | Use case | Component | Test case |
 |---|---|---|---|
 | FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13 |
-| FR-03 | UC-04 | CMP-01 | TC-35 |
-| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45, TC-48 |
+| FR-03 | UC-04 | CMP-01 | TC-35, TC-49 |
+| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45, TC-48, TC-49 |
 | FR-13 | UC-01, UC-06 | CMP-05 | TC-24, TC-25 |
 | FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
 | FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |

@@ -2,6 +2,7 @@
 # The drawing itself is checked by hand (TC-41).
 import math
 from pathlib import Path
+from time import perf_counter
 
 import pytest
 from test_simulation import FakeAllocator, config_with
@@ -108,17 +109,57 @@ def tk():
 
 
 def test_window_opens(tk):
-    """TC-40: open the window, draw some frames, use the keys, close it."""
+    """TC-40: open the window, draw some frames, use the keys, close it. Each key does what the help line says."""
     from elevator_sim.gui.window import Window
 
     simulation = started(Request("R1", 0.0, 0, 7), Request("R2", 1.0, 3, 5), config=config_with(0, 10))
-    window = Window(simulation, Pace(10), "test")
-    for _ in range(3):
+    pace = Pace(10)
+    window = Window(simulation, pace, "test")
+
+    def press(key):
+        window.root.focus_force()  # a key goes to the widget with the focus
         window.root.update()
-    for key in ("<space>", "<Up>", "<Down>"):
         window.root.event_generate(key)
-    window.root.update()
-    window.root.destroy()
+        window.root.update()
+
+    try:
+        press("<space>")
+        assert pace.paused
+        press("<space>")
+        assert not pace.paused
+        press("<Up>")
+        assert pace.speed == 20
+        press("<Down>")
+        assert pace.speed == 10
+    finally:
+        window.root.destroy()
+
+
+def test_window_follows_the_time(tk):
+    """TC-40: each frame schedules the next one, so the run goes on without any key."""
+    from elevator_sim.gui.window import Window
+
+    simulation = started(Request("R1", 0.0, 0, 7))
+    window = Window(simulation, Pace(10), "test")
+    times = {simulation.time_s}
+    deadline = perf_counter() + 5
+    try:
+        while len(times) < 4 and perf_counter() < deadline:
+            window.root.update()
+            times.add(simulation.time_s)
+    finally:
+        window.root.destroy()
+    assert len(times) == 4
+
+
+@pytest.mark.parametrize("options, speed", [(["--speed", "7"], 7), ([], 10)])
+def test_speed_reaches_the_window(tmp_path, monkeypatch, options, speed):
+    """TC-40: the window gets the value of --speed, or the default."""
+    window = pytest.importorskip("elevator_sim.gui.window")
+    speeds = []
+    monkeypatch.setattr(window, "show", lambda simulation, speed, title: speeds.append(speed))
+    main([*FILES, "--gui", *options, "--out", str(tmp_path / "output.csv")])
+    assert speeds == [speed]
 
 
 def test_close_in_the_middle(tk, tmp_path, monkeypatch):
