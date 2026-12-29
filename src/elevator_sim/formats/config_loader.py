@@ -1,9 +1,10 @@
-"""Loader: reads the config JSON and checks it (schema and contract section 13).
+"""Loader: reads the config JSON and requests.csv and checks them (schema, contract sections 11 and 13).
 
-Every error is a ValueError that says the file, the key and the broken rule.
+Every error is a ValueError that says the file, the key or line, and the broken rule.
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
 from pathlib import Path
@@ -16,6 +17,7 @@ from ..model.elevator import BoardingTime, ElevatorSpec
 from ..model.request import Request
 
 SCHEMA_PATH = Path(__file__).resolve().parents[3] / "docs" / "contract" / "elevator-contract.schema.json"
+REQUESTS_HEADER = ["request_id", "time_s", "src", "dst"]
 
 
 def load_config(path: str | Path) -> SimulationConfig:
@@ -38,6 +40,62 @@ def load_config(path: str | Path) -> SimulationConfig:
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from None
     return _build(data)
+
+
+def load_requests(path: str | Path, config: SimulationConfig) -> list[Request]:
+    """Read a requests.csv file, check every row and return the requests in order (contract 11)."""
+    path = Path(path)
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as file:  # -sig: a BOM is allowed
+            rows = list(csv.reader(file))
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{path}: not a UTF-8 file: {error}") from None
+    while rows and len(rows[-1]) <= 1 and not "".join(rows[-1]).strip():
+        rows.pop()  # blank lines at the end of the file
+    if not rows or rows[0] != REQUESTS_HEADER:
+        raise ValueError(f"{path}: line 1: the header must be {','.join(REQUESTS_HEADER)}")
+
+    requests: list[Request] = []
+    seen = set()
+    for line, row in enumerate(rows[1:], start=2):
+        try:
+            request = _parse_request(row)
+            if request.request_id in seen:
+                raise ValueError(f"request_id {request.request_id!r} is used twice")
+            if requests and request.time_s < requests[-1].time_s:
+                raise ValueError(f"time_s {request.time_s} is before the previous row ({requests[-1].time_s})")
+            check_request_floors(config, request)
+        except ValueError as error:
+            raise ValueError(f"{path}: line {line}: {error}") from None
+        seen.add(request.request_id)
+        requests.append(request)
+    # Rows with equal times are accepted in any order and sorted by id as text (Q-6 is open).
+    return sorted(requests, key=lambda r: (r.time_s, r.request_id))
+
+
+def _parse_request(row: list[str]) -> Request:
+    """Turn one CSV row into a Request. The error names the field."""
+    if len(row) != len(REQUESTS_HEADER):
+        raise ValueError(f"expected {len(REQUESTS_HEADER)} fields, found {len(row)}")
+    for name, text in zip(REQUESTS_HEADER, row):
+        if not text.strip():
+            raise ValueError(f"{name} is empty")
+    request_id, time_text, src, dst = row
+    try:
+        time_s = float(time_text)
+    except ValueError:
+        raise ValueError(f"time_s {time_text!r} is not a number") from None
+    if not math.isfinite(time_s) or time_s < 0:
+        raise ValueError(f"time_s {time_text!r} must be finite and at least 0")
+    return Request(request_id, time_s, _parse_floor("src", src), _parse_floor("dst", dst))
+
+
+def _parse_floor(name: str, text: str) -> int:
+    """Read a floor: a whole number, may be negative."""
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"{name} {text!r} is not a whole number") from None
 
 
 def validate_schema(config: dict) -> None:

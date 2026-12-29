@@ -1,14 +1,17 @@
-# Tests for load_config: schema, non-finite numbers and the contract section 13 rules.
+# Tests for the Loader: load_config (schema, non-finite numbers, contract 13 rules)
+# and load_requests (contract 11 format and rule 6).
 import json
 from pathlib import Path
 
 import pytest
 
-from elevator_sim.formats.config_loader import check_request_floors, load_config
+from elevator_sim.formats.config_loader import check_request_floors, load_config, load_requests
 from elevator_sim.model.request import Request
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "config" / "example.config.json"
+SAMPLE = ROOT / "data" / "requests_sample.csv"
+HEADER = "request_id,time_s,src,dst\n"
 
 
 def example() -> dict:
@@ -190,3 +193,112 @@ def test_load_with_bom(tmp_path):
     path = tmp_path / "bom.json"
     path.write_text(EXAMPLE.read_text(encoding="utf-8"), encoding="utf-8-sig")
     assert load_config(path).seed == 42
+
+
+def write_requests(tmp_path: Path, text: str, encoding: str = "utf-8") -> Path:
+    """Save text as a requests file in a temporary folder."""
+    path = tmp_path / "bad.csv"
+    path.write_text(text, encoding=encoding)
+    return path
+
+
+def requests_error(tmp_path: Path, text: str, config=None) -> str:
+    """Load a bad requests file and return the error message."""
+    path = write_requests(tmp_path, text)
+    with pytest.raises(ValueError) as error:
+        load_requests(path, config or load_config(EXAMPLE))
+    return str(error.value)
+
+
+def test_load_requests_ok():
+    requests = load_requests(SAMPLE, load_config(EXAMPLE))
+    assert [r.request_id for r in requests] == ["R1", "R2", "R3", "R4", "R5"]
+    assert requests[1] == Request("R2", 5.0, -2, 7)
+
+
+def test_request_src_equals_dst(tmp_path):
+    message = requests_error(tmp_path, HEADER + "R1,1.0,0,7\nR2,2.0,3,3\n")
+    assert "bad.csv: line 3: request R2: rule 6: src and dst are the same floor" in message
+
+
+def test_request_no_elevator(tmp_path):
+    message = requests_error(tmp_path, HEADER + "R1,1.0,5,15\n", split_config(tmp_path))
+    assert "bad.csv: line 2: request R1: rule 6: no elevator stops at both" in message
+
+
+def test_request_unknown_floor(tmp_path):
+    message = requests_error(tmp_path, HEADER + "R1,1.0,0,99\n")
+    assert "bad.csv: line 2: request R1: rule 6: no elevator stops at both" in message
+
+
+@pytest.mark.parametrize(
+    "row, detail",
+    [
+        ("R1,soon,0,7", "time_s 'soon' is not a number"),
+        ("R1,-1.0,0,7", "time_s '-1.0' must be finite and at least 0"),
+        ("R1,nan,0,7", "time_s 'nan' must be finite and at least 0"),
+        ("R1,inf,0,7", "time_s 'inf' must be finite and at least 0"),
+        ("R1,1.0,0.5,7", "src '0.5' is not a whole number"),
+        ("R1,1.0,0,", "dst is empty"),
+        (",1.0,0,7", "request_id is empty"),
+        ("R1,1.0,0", "expected 4 fields, found 3"),
+        ("R1,1,5,0,7", "expected 4 fields, found 5"),
+    ],
+)
+def test_request_bad_row(tmp_path, row, detail):
+    assert f"bad.csv: line 2: {detail}" in requests_error(tmp_path, HEADER + row + "\n")
+
+
+@pytest.mark.parametrize("text", ["", "R1,1.0,0,7\n", "id,time,src,dst\nR1,1.0,0,7\n"])
+def test_request_bad_header(tmp_path, text):
+    assert "bad.csv: line 1: the header must be request_id,time_s,src,dst" in requests_error(tmp_path, text)
+
+
+def test_request_repeated_id(tmp_path):
+    message = requests_error(tmp_path, HEADER + "R1,1.0,0,7\nR1,2.0,0,8\n")
+    assert "bad.csv: line 3: request_id 'R1' is used twice" in message
+
+
+def test_request_times_not_sorted(tmp_path):
+    message = requests_error(tmp_path, HEADER + "R1,2.0,0,7\nR2,1.0,0,8\n")
+    assert "bad.csv: line 3: time_s 1.0 is before the previous row (2.0)" in message
+
+
+def test_equal_times_order(tmp_path):
+    """Equal times are sorted by request_id as text, whatever the file order is (Q-6)."""
+    path = write_requests(tmp_path, HEADER + "R2,1.0,0,7\nR10,1.0,0,8\nR1,3.0,0,9\n")
+    requests = load_requests(path, load_config(EXAMPLE))
+    assert [r.request_id for r in requests] == ["R10", "R2", "R1"]
+
+
+def test_bad_file_not_run(tmp_path):
+    """One good row does not save a file with a bad row: nothing is returned."""
+    message = requests_error(tmp_path, HEADER + "R1,1.0,0,7\nR2,2.0,0,x\n")
+    assert "bad.csv: line 3: dst 'x' is not a whole number" in message
+
+
+@pytest.mark.parametrize("end", ["\n", "\n\n\n", "  \n", "\r\n\r\n"])
+def test_blank_lines_at_the_end_are_ignored(tmp_path, end):
+    path = write_requests(tmp_path, HEADER + "R1,1.0,0,7\n" + end)
+    assert load_requests(path, load_config(EXAMPLE)) == [Request("R1", 1.0, 0, 7)]
+
+
+def test_blank_line_in_the_middle(tmp_path):
+    message = requests_error(tmp_path, HEADER + "R1,1.0,0,7\n\nR2,2.0,0,8\n\n")
+    assert "bad.csv: line 3: expected 4 fields, found 0" in message
+
+
+def test_requests_header_only(tmp_path):
+    assert load_requests(write_requests(tmp_path, HEADER), load_config(EXAMPLE)) == []
+
+
+def test_requests_with_bom(tmp_path):
+    path = write_requests(tmp_path, HEADER + "R1,1.0,0,7\n", encoding="utf-8-sig")
+    assert load_requests(path, load_config(EXAMPLE)) == [Request("R1", 1.0, 0, 7)]
+
+
+def test_requests_not_utf8(tmp_path):
+    path = tmp_path / "bad.csv"
+    path.write_bytes(HEADER.encode() + b"R\xff,1.0,0,7\n")
+    with pytest.raises(ValueError, match="bad.csv: not a UTF-8 file"):
+        load_requests(path, load_config(EXAMPLE))
