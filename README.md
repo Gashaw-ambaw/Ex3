@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7 steps 1a to 2b done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. Next is step 3 (the request generator). There are 253 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a to 3 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Next is step 4 (metrics). There are 286 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -43,6 +43,15 @@ On macOS:
 ```bash
 PYTHONPATH=src .venv/bin/python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --out out/output.csv
 ```
+
+## Generate requests
+The seed comes from the configuration. Patterns: `morning`, `lunch`, `evening`, `day` (`docs/edd.md` section 2). With `PYTHONPATH` set as above:
+
+```powershell
+.\.venv\Scripts\python -m elevator_sim.formats.generator --config config/example.config.json --pattern morning --count 100 --out out/requests.csv
+```
+
+On macOS use `PYTHONPATH=src .venv/bin/python` with the same arguments.
 
 ## Run the tests
 

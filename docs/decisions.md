@@ -39,3 +39,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: PICKUP stays "the doors opened" (contract 12), and there is no loop at one instant.
 - D18. The allocator advances its own model to the request time; `ElevatorState` corrects it.
   Why: the queue holds floors, not passengers, so only a missing floor proves anything.
+- D19. The generator draws peak-shaped patterns (`morning`, `lunch`, `evening`, `day`): 80% of the calls follow the pattern and 20% are random; 80% of the entrance trips use the lobby.
+  Why: the lecturer asks for realistic patterns; the numbers are our choice, because we have no data.

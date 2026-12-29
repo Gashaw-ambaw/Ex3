@@ -72,7 +72,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 
 ### UC-04 Generate a request file
 **Actors:** Simulator user, Request generator. **Precondition:** a valid configuration exists.
-1. The user chooses a pattern (morning, lunch or evening) and a number of requests. The seed comes from the configuration (contract 4).
+1. The user chooses a pattern (morning, lunch, evening or day) and a number of requests. The seed comes from the configuration (contract 4).
 2. The generator validates the configuration (UC-03).
 3. The generator writes `requests.csv` in the format of contract 11.
 

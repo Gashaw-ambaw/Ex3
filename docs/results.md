@@ -37,8 +37,43 @@ How the runs were made: a temporary script, not in the repository. Two equal ele
 - The gain gets smaller as the elevators get larger. With 8 persons it is under 1% in mixed traffic, and 6% to 15% in lobby traffic.
 - The run forward of the model found about 70% of the elevators that were really full at pickup (2958 of 4237). This does not count elevators that were already full at `src`.
 
+**Preliminary: Nearest on each generated pattern** (MEASURED 29/12/2026, P7 step 3). **One seed only** (42, from `config/example.config.json`), so these numbers are an example and not a conclusion. To be repeated in P8.
+
+| Pattern | Requests | Served by E1 | Served by E2 | Only E1 possible | Retries | Mean total time (s) | Mean wait (s) | Maximum wait (s) |
+|---|---|---|---|---|---|---|---|---|
+| `morning` | 100 | 88 | 12 | 61 | 2 | 119.3 | 69.3 | 255.7 |
+| `lunch` | 100 | 78 | 22 | 66 | 0 | 104.0 | 65.4 | 241.2 |
+| `evening` | 100 | 83 | 17 | 55 | 0 | 130.2 | 87.5 | 257.7 |
+| `day` | 300 | 265 | 35 | 183 | 34 | 146.6 | 93.9 | 821.3 (R238) |
+
+**Example "R238": the longest wait in `day`.** To repeat it (seed 42 is in the configuration; `PYTHONPATH` as in the README; on macOS `.venv/bin/python`). In step 5, run the second command again with `--allocator insertion`.
+
+```
+.venv/Scripts/python -m elevator_sim.formats.generator --config config/example.config.json --pattern day --count 300 --out out/day300.csv
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/day300.csv --allocator nearest --out out/day300_nearest.csv
+```
+
+R238 goes from 2 to 0 and calls at 4467.16. E2 does not stop at 2, so only E1 can serve this passenger.
+
+| Time (s) | Id | Event (all E1) |
+|---|---|---|
+| 4467.16 | R238 | ASSIGN |
+| 4694.40 | R238 | E1 arrives with 13 of 13, nobody boards. Calls again as R238-2 |
+| 4900.66 | R238-2 | The same. Calls again as R238-3 |
+| 5113.95 | R238-3 | The same. Calls again as R238-4 |
+| 5288.48 | R238-4 | PICKUP, before everyone else who waits there (wait 821.32) |
+| 5309.16 | R238-4 | DROPOFF (total 842.00) |
+
+Why, from the trace of the run:
+- **Load:** 40 of the 63 calls during the wait could use only E1.
+- **E1 fills from the top:** on the way down it takes the high floors first (D7). At the three failed stops, 35 of the 39 passengers in the cabin had called after R238.
+- **Nearest hardly uses E2:** 12 of these 39 could have used E2, which stopped only 3 times during the wait. This is what to compare with Insertion.
+- Nobody passed R238 at floor 2 itself.
+
 ## Conclusions
 What worked, what did not, what is left.
 
 ## Known limitations
 - In a lobby rush the doors may open and close several times, until the elevator is full (`edd.md` section 3, D17).
+- **A repeat request can lose its place (Q-1).** Boarding follows the order of assignment, and a repeat is a new assignment, so someone who called later can board first. It happened only under overload: with 300 requests in 30 minutes (seed 42), 72 of 338 failed boardings in `morning`, 22 of 254 in `lunch` and 44 of 656 in `evening`. It did not happen in the four runs of the table above (0 of 36).
+- **Low floors may wait long on the way down,** because the elevator fills on the high floors first (example "R238"). A soft cap on the wait is decided in P8 (D3).

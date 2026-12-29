@@ -41,7 +41,7 @@ The exact tests: steps, expected results and actual results. The strategy is in 
 | TC-32 | Repeatable files | NFR-01 | Scenario | none | Run twice with the same inputs; generate twice with the same inputs | `output.csv` is equal byte by byte; `requests.csv` is equal byte by byte | `test_determinism.py::test_same_bytes` |
 | TC-33 | S1 against the golden file | NFR-01, FR-05 | Scenario | S1 | Run S1 with Nearest | Equal to `expected_output.csv`, compared by lines (`encoding="utf-8"`) | `test_scenarios.py::test_s1_golden` |
 | TC-34 | S1: Insertion is not worse | FR-11 | Scenario | S1 | Run S1 with both allocators | Sum of Insertion <= sum of Nearest (D15) | `test_scenarios.py::test_s1_insertion` |
-| TC-35 | Generator | FR-03 | Scenario | none | For `morning`, `lunch` and `evening`: N requests; a bad config | The file has N rows and passes the Loader; a bad config writes no file | `test_generator.py::test_generator` (parametrize) |
+| TC-35 | Generator | FR-03 | Scenario | none | For `morning`, `lunch`, `evening` and `day`: N requests; a bad config | The file has N rows and passes the Loader; a bad config writes no file | `test_generator.py::test_generator` (parametrize) |
 | TC-36 | Longest `allocate` time is printed | NFR-02 | Scenario | none | Run the sample file | The summary shows the longest `allocate` time. No assert on 0.5 s (value logged in P8) | `test_simulation.py::test_allocate_time_printed` |
 | TC-37 | Speed does not change the output | NFR-05, FR-04 | Scenario | no GUI | Run with `--speed 1` and with `--speed 1000` | `output.csv` is equal (D13) | `test_determinism.py::test_speed` |
 | TC-38 | No GUI import without the GUI | FR-14 | Scenario | none | Run without `--gui` and check `sys.modules` | `tkinter` is not imported | `test_simulation.py::test_no_gui_import` |
@@ -66,6 +66,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 208 passed | MEASURED (0.89 s) | After P7 step 1b: also TC-12, TC-15, TC-27, TC-28, TC-30, TC-44, and Nearest without "expected full" (part of TC-21). Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 223 passed | MEASURED (0.89 s) | After P7 step 2a: also TC-29, TC-45, retry ids that do not collide with the input, and random runs with full elevators. Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 253 passed | MEASURED (2.76 s) | After P7 step 2b: also TC-20, TC-26, TC-46, all of TC-21, and tests of the allocator's model (empty queue, `expected_full` always ends, random runs with a wrong model). Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 286 passed | MEASURED (3.13 s) | After P7 step 3: also TC-35, TC-32, and tests of the generator (order of equal times, direction, entrance, peak, `day`). Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |
@@ -80,7 +81,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 
 ## 4. Reference scenarios (FR-11, D15)
 - **S1, by hand, an assert test.** Its own small config, not a copy of the contract: two identical elevators, floors 0 to 20, `std = 0`; E1 starts at floor 5, E2 at floor 8. R1 at t = 0 from 5 to 20; R2 at t = 1 from 6 to 0. Nearest gives R2 to E1 (distance 1), which first goes up to 20; Insertion gives it to E2. The expected output is computed by hand and saved as a golden file in `tests/data/s1/` (`config.json`, `requests.csv`, `expected_output.csv`). The exact numbers are set in P7.
-- **S2 (morning) and S3 (full day):** from the Generator, with the config of the contract example and a fixed seed (42, our choice). They are **measurements** for P8, with no assert. If Insertion is worse, `results.md` reports it as it is. The number of requests is set in P8.
+- **S2 (pattern `morning`) and S3 (pattern `day`):** from the Generator, with the config of the contract example and a fixed seed (42, our choice). They are **measurements** for P8, with no assert. If Insertion is worse, `results.md` reports it as it is. The number of requests is set in P8.
 - **P8 extension (only if there is time, cut first):** run S2 and S3 on 10 seeds (ESTIMATE), both allocators on the same input. Report how many seeds Insertion won and the mean difference, with no statistical test. With no time: one seed.
 
 ## 5. Expected rows of TC-29

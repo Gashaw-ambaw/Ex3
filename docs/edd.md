@@ -48,7 +48,12 @@ classDiagram
 - **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv, requests_csv)`, `original_id`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
 - **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. **Not in the contract:** it is a proposal to the lecturer (Q-1). An `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`.
-- **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). Our proposal: `morning` up from `lobby_floor`, `evening` down to it, `lunch` both ways. Details, times and distributions are fixed in P7.2. Every random draw comes from the seed (C5).
+- **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). All the numbers here are **our choice**, with no source:
+  - **Patterns.** `morning`: from the entrance up. `evening`: down to the entrance. `lunch`: half up, half down. 80% of the calls follow the pattern; the other 20% go between two random floors.
+  - **Entrance.** 80% of the entrance trips use `lobby_floor`, and the floors below it (parking) share the other 20%. In the contract example, 56% of the entrance trips can then use only E1 (E2 does not stop below 0 or at 1 to 9); with equal shares it would be 82%. `lobby_floor` is optional: without it, floor 0, or the lowest floor if there is no floor 0.
+  - **Times.** One window of 30 minutes, with a triangular distribution: few calls at the ends and the peak in the middle.
+  - **`day`.** Morning, lunch and evening one after the other, 30 minutes each (90 minutes in all). Each gets a third of the count; what is left goes to the first ones (100 gives 34, 33, 33).
+  - Only trips that one elevator can serve are drawn (contract 13 rule 6). Ids are `R1`, `R2`.. in time order; rows with equal times are sorted by id as text (contract 11, Q-6). Every random draw comes from the seed (C5).
 - **Review of SOLID:** after the code is written, without class hierarchies.
 
 ## 3. Allocation methods
@@ -160,7 +165,7 @@ Invalid input stops the run or the generation before it starts (UC-03). A failed
 ## 7. Configuration
 The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments (proposal, final names in P7):
 - Run: `--config`, `--requests`, `--allocator` (`nearest` or `insertion`), `--speed`, `--gui`, `--out`.
-- Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`), `--count`, `--out`. The seed comes from the configuration.
+- Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`, `day`), `--count`, `--out`. A separate command: `python -m elevator_sim.formats.generator`. The seed comes from the configuration.
 
 ## 8. Rejected alternatives
 - **Learning-based allocation** (D2): too large for the time.
