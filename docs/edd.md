@@ -16,8 +16,6 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-06 GUI | `gui/` | |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
 
-One skeleton gap is left, for P7.3: the dynamic `Elevator` class of section 2 is not written yet (the static `ElevatorSpec` is).
-
 ## 2. Class diagrams
 ```mermaid
 classDiagram
@@ -27,7 +25,7 @@ classDiagram
     class Response { +request_id +elevator_id }
     class ElevatorState { +elevator_id +time_s +floor +queue +persons +load_kg }
     class Simulation { +run(requests) EventLog +snapshot() Snapshot }
-    class Elevator { +spec +queue +passengers +position(t) +state(t) ElevatorState +add(request) }
+    class Elevator { +spec +riders +waiting +direction +queue +next_event_s +add(passenger, t) +step(t) +position(t) +state(t) ElevatorState }
     class Passenger { +request_id +src +dst +boarding_s }
     class EventLog { +add(event, request, elevator, floor, t) +write_csv(path) }
     class Snapshot { +time_s +elevators }
@@ -44,7 +42,7 @@ classDiagram
 ```
 
 - **`model`** (frozen data classes, no logic): `ElevatorSpec`, `Building` (with its optional metadata, e.g. `lobby_floor`), `SimulationConfig`, `Request`, `Response`, `ElevatorState`. `Person` and `Floor` are not classes (lecturer, key points section 3).
-- **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
+- **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. It has no clock: the loop calls `step` at `next_event_s`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state, passengers and queue. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
 - **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv)`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
@@ -101,7 +99,7 @@ sequenceDiagram
     S->>A: Request (MSG-03)
     A-->>S: Response (MSG-04)
     S->>S: check contract 13 rule 8
-    S->>E: add(request)
+    S->>E: add(passenger, t)
     S->>L: ASSIGN at t
     E->>E: arrives at src, doors open (t + travel + door_open_s)
     S->>L: PICKUP
@@ -120,7 +118,7 @@ sequenceDiagram
 
 **When events are recorded.** PICKUP and DROPOFF are recorded when the doors have opened: arrival time + `door_open_s` (contract 12). Boarding times change only the length of the stop. A passenger on the boarding list called before that moment, so PICKUP is never before ASSIGN. Check against the example in contract 12: call at 3.10, PICKUP 5.10 (+2.0 door), one passenger boards (1.2) and doors close (2.5), travel 11.42, DROPOFF at `5.10 + 1.2 + 2.5 + 11.42 + 2.0 = 22.22`.
 
-**Stop time** (`stop_time`, a pure function): `door_open_s + (leaving + boarding) * boarding_time + door_close_s`.
+**Stop time** (`stop_time`, a pure function): `door_open_s` + the boarding times of everyone who leaves or boards + `door_close_s`. In the Simulator each passenger has their own time (D6). The Allocator uses the mean, so there it is `door_open_s + (leaving + boarding) * mean + door_close_s`.
 
 **Random boarding time (D6).** In the Simulator each passenger draws **one** value, used for boarding and for leaving (contract 7: the same time is used for leaving). It is a pure function, `boarding_time(seed, request_id, spec)` in `sim/boarding.py`: one standard normal value `z` from `random.Random(f"{seed}:{request_id}")`, then `max(min, mean + std*z)` with the `spec` of the elevator the passenger boards. So `z` depends only on the seed and the `request_id` (D6). A string seed gives the same numbers on every run (Python documentation, not verified here). `R5-2` is a new id, so it draws again. The Allocator has no randomness (C5) and uses `mean`.
 

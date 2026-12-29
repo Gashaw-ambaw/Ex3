@@ -7,6 +7,7 @@ import pytest
 from elevator_sim.sim.motion import (
     distance_after,
     first_stop_floor,
+    is_braking,
     last_whole_floor,
     min_stop_distance,
     stop_time,
@@ -124,6 +125,16 @@ def test_exact_braking_moment_after_a_long_run():
         braking = sqrt(floors / A) if floors <= V * V / A else floors / V
         elapsed = (departure + braking) - departure
         assert first_stop_floor(0, 1, min_stop_distance(elapsed, 22, V, A)) == floors
+
+
+def test_is_braking():
+    """Braking for a floor starts just after the exact moment, also with a rounding error in the time."""
+    for floors in range(1, 22):
+        braking = sqrt(floors / A) if floors <= V * V / A else floors / V
+        elapsed = (98765.4321 + braking) - 98765.4321
+        assert not is_braking(braking, floors, V, A)
+        assert not is_braking(elapsed, floors, V, A)
+        assert is_braking(braking + 1e-6, floors, V, A)
 
 
 @pytest.mark.parametrize(

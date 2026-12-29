@@ -30,12 +30,22 @@ def distance_after(t: float, d: float, v: float, a: float) -> float:
     return a * ramp * ramp / 2 + v * (t - ramp)
 
 
+def _shortest_trip(t: float, v: float, a: float) -> float:
+    """Distance travelled in `t` seconds plus the braking distance, before any braking starts."""
+    return a * t * t if t <= v / a else v * t
+
+
 def min_stop_distance(t: float, d: float, v: float, a: float) -> float:
     """Shortest trip that is still possible `t` seconds after departure for `d` floors.
 
-    It is the distance travelled plus the braking distance. After braking for `d` starts, it stays `d`.
+    After braking for `d` starts, it stays `d`.
     """
-    return min(d, a * t * t if t <= v / a else v * t)
+    return min(d, _shortest_trip(t, v, a))
+
+
+def is_braking(t: float, d: float, v: float, a: float) -> bool:
+    """True if braking for a trip of `d` floors has started. At the exact moment it is still False."""
+    return _shortest_trip(t, v, a) > d + ROUNDING
 
 
 def last_whole_floor(position: float, direction: int) -> int:
