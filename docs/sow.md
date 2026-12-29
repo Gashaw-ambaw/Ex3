@@ -39,7 +39,7 @@ The system has three parts:
 - Learning-based allocation.
 
 ## 4. Milestones
-All dates are ESTIMATE. Planned submission is 29/12; 30-31/12 are a reserve (the deadline is 31/12, estimate). ESP32 depends on the lecturer's guidance.
+All dates are ESTIMATE. Planned submission is 5/1; 6-7/1 are a reserve (the deadline is 7/1, estimate). ESP32 depends on the lecturer's guidance.
 
 | Phase | Result | Date |
 |---|---|---|
@@ -49,10 +49,10 @@ All dates are ESTIMATE. Planned submission is 29/12; 30-31/12 are a reserve (the
 | P3 SDD | Architecture | 17/12 |
 | P4+P5 EDD and API (merged) | Classes, motion model, allocation methods, message flow | 22-23/12 |
 | P6 STP and STD | Test plan; design closed | 24/12 |
-| P7 Code | Simulator, allocators, GUI | 25-27/12 |
-| P8 Results | Runs and comparison | 28/12 |
-| P9 Close | Final README, submission | 29/12 |
-| Reserve | Slip buffer | 30-31/12 |
+| P7 Code | Simulator, allocators, GUI | 29/12-2/1 |
+| P8 Results | Runs and comparison | 3-4/1 |
+| P9 Close | Final README, submission | 5/1 |
+| Reserve | Slip buffer | 6-7/1 |
 
 ## 5. Acceptance criteria
 **DRAFT.** Refined after the SRS. The exact tests are in `std.md`.
