@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7 steps 1a to 3 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Next is step 4 (metrics). There are 286 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a to 4 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). Next is step 5 (the smarter allocator). There are 301 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -42,6 +42,12 @@ On macOS:
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --out out/output.csv
+```
+
+The run prints a summary. To summarize a run that is already on the disk:
+
+```powershell
+.\.venv\Scripts\python -m elevator_sim.metrics --output out/output.csv --requests data/requests_sample.csv
 ```
 
 ## Generate requests

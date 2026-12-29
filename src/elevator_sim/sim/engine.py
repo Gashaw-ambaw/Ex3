@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
+from time import perf_counter
 
 from ..formats.output import EventLog, original_id
 from ..model.building import SimulationConfig
@@ -34,6 +35,7 @@ class Simulation:
         self.allocator = allocator  # any object with init and allocate (D12)
         self.elevators: list[Elevator] = []
         self.log = EventLog()
+        self.max_allocate_s = 0.0  # the longest `allocate` call, in real seconds (NFR-02)
         self._input_ids: set[str] = set()
         self._used_ids: set[str] = set()
 
@@ -41,6 +43,7 @@ class Simulation:
         """Run all requests from time 0 until every elevator is idle, and return the event rows."""
         self.elevators = [Elevator(spec) for spec in self.config.elevators]
         self.log = EventLog()
+        self.max_allocate_s = 0.0
         self._input_ids = {request.request_id for request in requests}
         self._used_ids = set(self._input_ids)
         self.allocator.init(self.config)
@@ -61,10 +64,12 @@ class Simulation:
         """Send the states and the request to the allocator, check the answer and add the passenger."""
         t = request.time_s
         states = [elevator.state(t) for elevator in self.elevators]
+        started = perf_counter()
         try:
             response = self.allocator.allocate(request, states)
         except Exception as error:
             raise ValueError(f"request {request.request_id}: the allocator failed: {error!r}") from error
+        self.max_allocate_s = max(self.max_allocate_s, perf_counter() - started)
         check_response_floors(self.config, request, response)
         elevator = next(e for e in self.elevators if e.spec.id == response.elevator_id)
         boarding_s = boarding_time(self.config.seed, request.request_id, elevator.spec)

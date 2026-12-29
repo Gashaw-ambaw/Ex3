@@ -1,6 +1,7 @@
 # Scenario tests of the event loop: the hand-computed examples, message order, bad answers and edge cases.
 import csv
 import random
+import re
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -325,3 +326,20 @@ def test_wrong_model_never_stops_the_run(allocator):
         rows = run(config, *requests, allocator=allocator())
         delivered = [original_id(r["request_id"], {q.request_id for q in requests}) for r in rows if r["event"] == "DROPOFF"]
         assert sorted(delivered) == sorted(q.request_id for q in requests), seed
+
+
+def test_allocate_time_printed(tmp_path, capsys):
+    """TC-36: the summary and the longest `allocate` time are printed. The time itself is not checked (NFR-02)."""
+    main(["--config", str(EXAMPLE), "--requests", str(SAMPLE), "--out", str(tmp_path / "output.csv")])
+    printed = capsys.readouterr().out
+    assert "288.11" in printed
+    assert re.search(r"longest allocate time: \d+\.\d+ ms", printed)
+
+
+def test_longest_allocate_time(monkeypatch):
+    """Two calls, of 0.25 s and 0.5 s on a fake clock: the longest one is kept."""
+    ticks = iter([10.0, 10.25, 20.0, 20.5])
+    monkeypatch.setattr("elevator_sim.sim.engine.perf_counter", lambda: next(ticks))
+    simulation = Simulation(config_with(0), NearestAllocator())
+    simulation.run([Request("R1", 0, 0, 5), Request("R2", 1, 3, 4)])
+    assert simulation.max_allocate_s == 0.5

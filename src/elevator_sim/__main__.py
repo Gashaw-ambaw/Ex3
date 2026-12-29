@@ -1,4 +1,4 @@
-"""Command line: run one simulation and write output.csv. Example: python -m elevator_sim --help"""
+"""Command line: run one simulation, write output.csv and print the summary. Example: python -m elevator_sim --help"""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .allocation.nearest import NearestAllocator
 from .formats.config_loader import load_config, load_requests
+from .metrics import format_summary, summarize
 from .sim.engine import Simulation
 
 ALLOCATORS = {"nearest": NearestAllocator}
@@ -22,11 +23,15 @@ def main(argv: list[str] | None = None) -> None:
     try:
         config = load_config(args.config)
         requests = load_requests(args.requests, config)
-        log = Simulation(config, ALLOCATORS[args.allocator]()).run(requests)
+        simulation = Simulation(config, ALLOCATORS[args.allocator]())
+        log = simulation.run(requests)
         log.write_csv(args.out)
+        summary = summarize(args.out, args.requests)
     except (ValueError, OSError) as error:
         raise SystemExit(f"error: {error}") from None
     print(f"{len(requests)} requests, {len(log.rows)} rows written to {args.out}")
+    print(format_summary(summary))
+    print(f"longest allocate time: {simulation.max_allocate_s * 1000:.3f} ms")
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-02 Loader | `formats/config_loader.py` | Also reads `requests.csv` |
 | CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` (new) has `boarding_time` |
 | CMP-04 Allocator | `allocation/` | Imports only `model` |
-| CMP-05 Metrics | `metrics.py` (new) | Reads `output.csv` and `requests.csv` |
+| CMP-05 Metrics | `metrics.py` | Reads `output.csv` and `requests.csv` |
 | CMP-06 GUI | `gui/` | |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
 
@@ -45,9 +45,9 @@ classDiagram
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. It has no clock: the loop calls `step` at `next_event_s`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state, passengers and queue. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
-- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv, requests_csv)`, `original_id`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
+- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv, requests_csv)`, `format_summary`, `original_id`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
 - **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. **Not in the contract:** it is a proposal to the lecturer (Q-1). An `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
-- **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`.
+- **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`. `summarize` returns a plain dict, and `format_summary` makes the text, so a script can compare many runs (P8). A passenger without a DROPOFF is an error: a sum without them would look better than it is. An elevator is listed only if it has a row in `output.csv`, because Metrics does not read the configuration.
 - **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). All the numbers here are **our choice**, with no source:
   - **Patterns.** `morning`: from the entrance up. `evening`: down to the entrance. `lunch`: half up, half down. 80% of the calls follow the pattern; the other 20% go between two random floors.
   - **Entrance.** 80% of the entrance trips use `lobby_floor`, and the floors below it (parking) share the other 20%. In the contract example, 56% of the entrance trips can then use only E1 (E2 does not stop below 0 or at 1 to 9); with equal shares it would be 82%. `lobby_floor` is optional: without it, floor 0, or the lowest floor if there is no floor 0.
@@ -166,6 +166,7 @@ Invalid input stops the run or the generation before it starts (UC-03). A failed
 The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments (proposal, final names in P7):
 - Run: `--config`, `--requests`, `--allocator` (`nearest` or `insertion`), `--speed`, `--gui`, `--out`.
 - Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`, `day`), `--count`, `--out`. A separate command: `python -m elevator_sim.formats.generator`. The seed comes from the configuration.
+- Summary of a run that is already on the disk: `python -m elevator_sim.metrics`, with `--output` and `--requests`.
 
 ## 8. Rejected alternatives
 - **Learning-based allocation** (D2): too large for the time.
