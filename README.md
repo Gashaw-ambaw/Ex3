@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); code starts next (P7). The skeleton has 3 smoke tests.**
+**Status: design phase done (SRS to STD written); P7.1 (config loader) done, P7.2 next. There are 39 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 

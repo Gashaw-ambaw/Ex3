@@ -7,7 +7,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 
 | Component | Folder or file | Note |
 |---|---|---|
-| model | `model/` | Immutable data classes of the contract. No logic |
+| model | `model/` | Immutable data classes of the contract. No logic. `formats/messages.py` turns them into message dicts |
 | CMP-01 Generator | `formats/generator.py` | |
 | CMP-02 Loader | `formats/config_loader.py` | Also reads `requests.csv` |
 | CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` (new) has `boarding_time` |
@@ -16,7 +16,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-06 GUI | `gui/` | |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
 
-The skeleton has gaps to fix in P7.1 (tests first): an abstract `Allocator` class with `on_state` and `on_request` (section 3 and `api.md` say otherwise), one `Elevator` class where this document has `ElevatorSpec` (static) and `Elevator` (dynamic), `config: dict` where this document has the classes `SimulationConfig` and `ElevatorSpec`, a class `Simulator` where this document says `Simulation`, and `check_response_floors` (rule 8), which sits in the Loader file but belongs to the Simulator (section 6).
+One skeleton gap is left, for P7.3: the dynamic `Elevator` class of section 2 is not written yet (the static `ElevatorSpec` is).
 
 ## 2. Class diagrams
 ```mermaid
@@ -126,7 +126,7 @@ The schema is checked with `jsonschema` against `docs/contract/elevator-contract
 | 5 | Loader | `check_boarding_min_le_mean` |
 | 6 | Loader, on `requests.csv` | `check_request_floors` |
 | 7 | Loader | `check_lobby_floor` |
-| 8 | Simulator, on each Response | `check_response_floors` (moves to `sim/` in P7.1) |
+| 8 | Simulator, on each Response | `check_response_floors` |
 
 Invalid input stops the run or the generation before it starts (UC-03). A failed rule 8 stops the run (FR-08).
 

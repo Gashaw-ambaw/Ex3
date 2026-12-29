@@ -7,7 +7,7 @@ The exact tests: steps, expected results and actual results. The strategy is in 
 
 | TC | Title | Verifies | Level | Pre | Steps and input | Expected | Automation |
 |---|---|---|---|---|---|---|---|
-| TC-01 | Package imports | none (smoke test) | Unit | none | Import every package of `elevator_sim` | No error. **Changes in P7.1:** it imports `allocation.base`, which D12 removes | `test_smoke.py::test_package_imports` |
+| TC-01 | Package imports | none (smoke test) | Unit | none | Import every package of `elevator_sim` | No error | `test_smoke.py::test_package_imports` |
 | TC-02 | Example config matches the schema | FR-01 | Contract | none | Validate `config/example.config.json` against the schema | Valid | `test_smoke.py::test_example_config_matches_schema` |
 | TC-03 | Requests sample header | FR-02 | Contract | none | Read the first line of `data/requests_sample.csv` | `request_id,time_s,src,dst` | `test_smoke.py::test_requests_sample_header` |
 | TC-04 | Schema break is rejected | FR-01 | Contract | none | Load a config with a missing key, a wrong type, and an extra key | Rejected. The error names the file and the key | `test_loader.py::test_schema_errors` |
@@ -57,6 +57,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | Date | Environment (OS) | Command | Result (passed/failed) | MEASURED/ESTIMATE | Notes |
 |---|---|---|---|---|---|
 | 21/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 3 passed | MEASURED (0.81 s) | TC-01 to TC-03 only (the skeleton smoke tests). Run by the developer |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 39 passed | MEASURED (0.76 s) | After P7.1: TC-01 to TC-05, and tests of the model, rules 6 and 8 and the state message. Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |
