@@ -1,8 +1,16 @@
 # Tests for plan_stops: the stop-order rule of EDD section 3 (D7, D16, D17).
+# Also TC-20: the allocator's copies of the rule and of the formulas agree with the Simulator (D14).
+import random
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from test_model import make_spec
 
+from elevator_sim.allocation import elevator_model
+from elevator_sim.model.request import Request
+from elevator_sim.sim import motion
+from elevator_sim.sim.elevator import Elevator, Passenger
 from elevator_sim.sim.stop_order import plan_stops
 
 UP, DOWN = 1, -1
@@ -48,3 +56,50 @@ def test_order_of_passengers_does_not_matter():
     waiting = trips((2, 6), (7, 1), (5, 9), (6, 0))
     first = plan_stops(4, UP, trips((0, 8)), waiting)
     assert plan_stops(4, UP, trips((0, 8)), waiting[::-1]) == first
+
+
+def test_copies_agree():
+    """TC-20: the allocator's copy gives the same stops as the Simulator's, on fixed seeds (D14)."""
+    for seed in range(2000):
+        rng = random.Random(seed)
+        position, direction = rng.randint(-3, 12), rng.choice([UP, DOWN])
+        riders = trips(*(rng.sample(range(-3, 13), 2) for _ in range(rng.randint(0, 4))))
+        waiting = trips(*(rng.sample(range(-3, 13), 2) for _ in range(rng.randint(0, 5))))
+        blocked = rng.choice([None, position, rng.randint(-3, 12)])
+        arguments = (position, direction, riders, waiting, blocked)
+        assert elevator_model.plan_stops(*arguments) == plan_stops(*arguments), seed
+
+
+def test_copies_of_the_formulas_agree():
+    for seed in range(2000):
+        rng = random.Random(seed)
+        d, v, a = rng.randint(1, 20), rng.uniform(0.3, 3), rng.uniform(0.1, 2)
+        t = rng.uniform(0, 1.2 * motion.travel_time(d, v, a))
+        assert elevator_model.travel_time(d, v, a) == motion.travel_time(d, v, a)
+        assert elevator_model.min_stop_distance(t, d, v, a) == motion.min_stop_distance(t, d, v, a)
+        assert elevator_model.is_braking(t, d, v, a) == motion.is_braking(t, d, v, a)
+        start, way, distance = rng.randint(-3, 12), rng.choice([UP, DOWN]), rng.uniform(0, 20)
+        assert elevator_model.first_stop_floor(start, way, distance) == motion.first_stop_floor(start, way, distance)
+        times = [1.2] * rng.randint(0, 5)
+        assert elevator_model.stop_time(2.0, 2.5, len(times), 1.2) == pytest.approx(motion.stop_time(2.0, 2.5, times))
+
+
+def test_model_follows_the_simulator():
+    """With the mean boarding time everywhere, the model and the simulated elevator stay the same."""
+    for seed in range(200):
+        rng = random.Random(seed)
+        spec = replace(make_spec(tuple(range(-3, 13))), initial_floor=rng.randint(-3, 12), max_persons=rng.randint(1, 3))
+        real, model, t = Elevator(spec), elevator_model.ElevatorModel(spec), 0.0
+        for n in range(20):
+            t += rng.choice([0, rng.uniform(0, 5), rng.uniform(0, 40)])
+            while real.next_event_s is not None and real.next_event_s < t:
+                real.step(real.next_event_s)
+            state = real.state(t)
+            model.update(t, state if rng.random() < 0.5 else replace(state, persons=None))
+            assert (model.phase, model.queue, model.direction) == (real.phase, real.queue, real.direction), (seed, n)
+            assert model.next_event_s == (None if real.next_event_s is None else pytest.approx(real.next_event_s))
+            assert [p.request_id for p in model.riders] == [p.request_id for p in real.riders], (seed, n)
+            assert [p.request_id for p in model.waiting] == [p.request_id for p in real.waiting], (seed, n)
+            src, dst = rng.sample(range(-3, 13), 2)
+            real.add(Passenger(f"R{n}", src, dst, spec.boarding_time_s.mean), t)
+            model.add(Request(f"R{n}", t, src, dst), t)

@@ -301,3 +301,27 @@ def test_retries_are_sent_in_the_order_of_their_new_ids():
     rows = run(config_with(0, max_persons=1), *(Request(i, 0.0, 0, 5) for i in ("R1", "R2", "R2-2")))
     assigned = [r["request_id"] for r in rows if r["event"] == "ASSIGN"]
     assert assigned[3:5] == ["R2-2-2", "R2-3"]
+
+
+class NearestWithoutPersons(NearestAllocator):
+    """Nearest behind a simulator that does not send the optional `persons`."""
+
+    def allocate(self, request, states):
+        return super().allocate(request, [replace(state, persons=None) for state in states])
+
+
+@pytest.mark.parametrize("allocator", [NearestAllocator, NearestWithoutPersons])
+def test_wrong_model_never_stops_the_run(allocator):
+    """60 fixed seeds, random boarding times and 1 to 4 places: the model is often wrong, everyone still arrives."""
+    for seed in range(60):
+        rng = random.Random(seed)
+        base = config_with(rng.randint(-5, 12), rng.randint(-5, 12), max_persons=rng.randint(1, 4))
+        specs = tuple(replace(e, boarding_time_s=BoardingTime(mean=1.2, std=0.6, min=0.3)) for e in base.elevators)
+        config = replace(base, seed=seed, building=replace(base.building, elevators=specs))
+        requests, t = [], 0.0
+        for n in range(30):
+            t += rng.choice([0, rng.uniform(0, 6), rng.uniform(0, 25)])
+            requests.append(Request(f"R{n}", t, *rng.sample(range(-5, 13), 2)))
+        rows = run(config, *requests, allocator=allocator())
+        delivered = [original_id(r["request_id"], {q.request_id for q in requests}) for r in rows if r["event"] == "DROPOFF"]
+        assert sorted(delivered) == sorted(q.request_id for q in requests), seed

@@ -54,14 +54,23 @@ classDiagram
 ## 3. Allocation methods
 Interface: `init(config)` once, then `allocate(request, states) -> Response` (`api.md`). 
 
-**Allocator model (D18).** The first Nearest (P7 step 1b) uses only the reported state. The model is added when it is first needed ("expected full", D4). The allocator records each Response it gives, advances each elevator of its model (contract 8) to `request.time_s` with `plan_stops` and the mean boarding time, and then corrects it from `ElevatorState`, in this order:
+**Allocator model (D18).** `allocation/elevator_model.py`, one `ElevatorModel` for each elevator. Nearest uses it only for "expected full" (D4). The allocator records each Response it gives, advances each elevator of its model (contract 8) to `request.time_s` with `plan_stops` and the mean boarding time, and then corrects it from `ElevatorState`, in this order:
 1. `dst` not in `queue`: the passenger has left.
 2. Otherwise `src` not in `queue`: the passenger is no longer waiting. The model decides whether they are in the cabin or have left, because `dst` may be in the queue for someone else.
 3. Otherwise the model decides: the queue holds floors, not passengers, so a floor in it proves nothing about one passenger.
 
 The model applies `max_persons`: a passenger who, by its computation, was on the boarding list and did not fit is removed, because the repeat request replaces them. A later call to a full elevator is kept: that passenger stays assigned.
 
-`persons`, when present, overrides the model's count. The door state is an **estimate** (boarding times are random); an error changes only the quality of the choice. The model uses plain classes and no PC-only libraries, so it can run on the board, subject to Q-5.
+`persons`, when present, overrides the model's count. Only the difference in the number is kept, without guessing who the passenger is, and it is dropped at the next report: while the model advances it would count someone twice.
+
+**When the report and the model differ in time.** Real boarding times are random, so the model may be early or late:
+- **Doors.** The model is opening the doors at the reported floor, but that floor is no longer first in `queue`: the doors have opened, and the model completes this event. This is the usual case for a repeat request.
+- **Empty `queue`.** The model has no passengers left. The queue is empty as soon as the doors open at the last stop, so if the model is in a door phase at the reported floor, it keeps the phase and its end time. Otherwise it stands idle at the reported floor.
+- **Other corrections.** If the list of passengers was corrected and the model is not in a door phase at the reported floor, it stands at the reported floor with closed doors and plans again.
+
+**Expected full (D4).** On a copy of the model, add the new passenger and run forward until they board (there is a place) or are left behind (full). An elevator that is full after its doors opened at `src` is full without a run. The run always ends: with no next event, or after `6 * (passengers + 1) + 3` events (at most 2 stops for a passenger, 3 events for a stop), the answer is full. It does not know future calls: a later passenger who boards earlier on the way can take the place.
+
+The door state is an **estimate** (boarding times are random); an error changes only the quality of the choice. The model uses plain classes and no PC-only libraries, so it can run on the board, subject to Q-5.
 
 **Eligible set.** `E_i` = elevators that stop at `src` and `dst` (srs section 1). From it, remove the elevators expected to be full when they arrive at `src` (D4). If none is left, use `E_i` (D4).
 

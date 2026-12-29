@@ -65,6 +65,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 29/12/2026 | GitHub Actions, `windows-latest` and `macos-15-intel`, Python 3.11 | `python -m pytest -q` | Both jobs passed | MEASURED (commit `6193a4c`) | TC-42: the first run on macOS (NFR-03) |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 208 passed | MEASURED (0.89 s) | After P7 step 1b: also TC-12, TC-15, TC-27, TC-28, TC-30, TC-44, and Nearest without "expected full" (part of TC-21). Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 223 passed | MEASURED (0.89 s) | After P7 step 2a: also TC-29, TC-45, retry ids that do not collide with the input, and random runs with full elevators. Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 253 passed | MEASURED (2.76 s) | After P7 step 2b: also TC-20, TC-26, TC-46, all of TC-21, and tests of the allocator's model (empty queue, `expected_full` always ends, random runs with a wrong model). Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |

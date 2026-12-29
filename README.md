@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7 steps 1a, 1b and 2a done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. Next is step 2b (the allocator's own model). There are 223 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a to 2b done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator, and a full elevator leaves passengers behind who call again. The allocator keeps its own model of each elevator and skips one that is expected to be full. Next is step 3 (the request generator). There are 253 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
