@@ -1,4 +1,4 @@
-# Tests for the GUI: the Snapshot data (TC-39), the pace of the view (TC-48) and the window (TC-40).
+# Tests for the GUI: the Snapshot data (TC-39), the pace of the view (TC-48) and the window (TC-40, TC-50).
 # The drawing itself is checked by hand (TC-41).
 import math
 from pathlib import Path
@@ -10,7 +10,7 @@ from test_simulation import FakeAllocator, config_with
 from elevator_sim.__main__ import main
 from elevator_sim.allocation.nearest import NearestAllocator
 from elevator_sim.gui.pace import Pace
-from elevator_sim.model.request import Request
+from elevator_sim.model.request import Request, Response
 from elevator_sim.sim.engine import Simulation
 from elevator_sim.sim.snapshot import ElevatorSnapshot, Snapshot
 
@@ -150,6 +150,71 @@ def test_window_follows_the_time(tk):
     finally:
         window.root.destroy()
     assert len(times) == 4
+
+
+class InTurn:
+    """Gives the requests to E1, E2, E1.. in turn, `times` requests each time."""
+
+    def __init__(self, times):
+        self.times = times
+
+    def init(self, config):
+        self.ids = [spec.id for spec in config.elevators]
+        self.count = 0
+
+    def allocate(self, request, states):
+        self.count += 1
+        return Response(request.request_id, self.ids[(self.count - 1) // self.times % len(self.ids)])
+
+
+@pytest.mark.parametrize(
+    "elevators, passengers, texts, figures",
+    [
+        pytest.param(2, 1, ["E1", "E2"], 2, id="a figure for each"),
+        pytest.param(2, 4, ["E1", "E2"], 8, id="the most figures"),
+        pytest.param(2, 12, ["E1", "12", "E2", "12"], 2, id="a number instead"),
+        pytest.param(4, 2, ["E1", "2", "E2", "2", "E3", "2", "E4", "2"], 0, id="many elevators, numbers only"),
+    ],
+)
+def test_waiting_shows_the_elevator(tk, elevators, passengers, texts, figures):
+    """TC-50: on each floor, the elevator that each waiting passenger was given to. All of it is inside the window."""
+    from elevator_sim.gui.window import WAITING, Window
+
+    requests = [Request(f"R{i:03}", 0.0, 5, 9) for i in range(elevators * passengers)]
+    simulation = started(*requests, config=config_with(*[0] * elevators), allocator=InTurn(passengers))
+    window = Window(simulation, Pace(1), "test")
+    try:
+        canvas, y = window.canvas, window._y(5) - window.row / 2
+        items = [i for i in canvas.find_withtag("live") if canvas.bbox(i)[0] >= window.waiting_x - 2]  # bbox adds 1-2
+        found = sorted((canvas.coords(i)[0], canvas.itemcget(i, "text")) for i in items if canvas.type(i) == "text"
+                       and canvas.coords(i)[1] == y)
+        assert [text for _, text in found] == texts
+        heads = [i for i in items if canvas.type(i) == "oval" and canvas.itemcget(i, "fill") == WAITING]
+        assert len(heads) == figures
+        assert max(canvas.bbox(i)[2] for i in items) <= window.width
+    finally:
+        window.root.destroy()
+
+
+@pytest.mark.parametrize("elevators", [1, 2])
+@pytest.mark.parametrize("speed", [1000, 1.953125])
+def test_header_fits(tk, elevators, speed):
+    """TC-50: two windows with two elevators fit side by side on 1536 pixels, and nothing in the header is cut."""
+    from elevator_sim.gui.window import HEADER_BAND, Window
+
+    simulation = started(Request("R1", 0.0, 0, 7), config=config_with(*[0] * elevators))
+    window = Window(simulation, Pace(speed), "insertion")
+    try:
+        assert window.width <= 750  # 1536 / 2, less the borders of the window
+        window.canvas.delete("live")
+        window._draw_header(simulation.snapshot(), finished=True)
+        items = [i for i in window.canvas.find_withtag("live") if window.canvas.coords(i)[1] < HEADER_BAND]
+        boxes = sorted(window.canvas.bbox(i) for i in items)
+        assert len(boxes) == 4  # the allocator, the clock, "finished" and the speed
+        assert boxes[0][0] >= 0 and boxes[-1][2] <= window.width
+        assert all(left[2] < right[0] for left, right in zip(boxes, boxes[1:]))
+    finally:
+        window.root.destroy()
 
 
 @pytest.mark.parametrize("options, speed", [(["--speed", "7"], 7), ([], 10)])

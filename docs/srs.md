@@ -95,7 +95,7 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 | FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
 | FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |
 | FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34, TC-46 |
-| FR-14 | UC-05 | CMP-06 | TC-38 to TC-41, TC-47 |
+| FR-14 | UC-05 | CMP-06 | TC-38 to TC-41, TC-47, TC-50 |
 | FR-15 | UC-07 | CMP-07, CMP-04 | TC-43 (BLOCKED, D1) |
 | NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | TC-31 to TC-33, TC-47 |
 | NFR-02 | UC-02 | CMP-04 | TC-36 |

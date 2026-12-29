@@ -7,6 +7,7 @@ from __future__ import annotations
 import tkinter
 from collections import Counter
 from time import perf_counter
+from tkinter.font import Font
 
 from ..sim.engine import Simulation
 from ..sim.snapshot import ElevatorSnapshot, Snapshot
@@ -15,10 +16,10 @@ from .pace import Pace
 FRAME_MS = 33  # about 30 frames per second
 # Sizes in pixels, also of the text, so the layout is the same on every screen scale
 HEADER, HEADER_BAND, FOOTER, MARGIN = 104, 62, 44, 16
-LABELS_W, ELEVATOR_W, WAITING_W, SHAFT_W = 58, 215, 186, 112
+LABELS_W, ELEVATOR_W, SHAFT_W = 58, 215, 112
 MIN_W = 640  # the header needs it, also with one elevator
 MAX_ROW, SCREEN_RESERVE = 28, 130  # reserve: the title bar and the taskbar
-MAX_FIGURES = 6  # more waiting passengers than this: a plus sign, and the number tells how many
+MAX_FIGURES, FIGURE_W = 4, 17  # more waiting passengers than this: one figure and a number
 FONT = "Segoe UI"
 DOOR_GAP = {"closed": 0.0, "opening": 0.66, "open": 0.9}  # the open part of the cabin width; the count fits in it
 KEYS = "Space: pause    Up / Down: speed x2 / :2"
@@ -54,7 +55,12 @@ class Window:
         self.text_size = max(8, min(22, self.row - 4))  # of the numbers inside a row
         self.bottom = HEADER + rows * self.row
         self.waiting_x = LABELS_W + ELEVATOR_W * len(building.elevators)
-        self.width = max(MIN_W, self.waiting_x + WAITING_W)
+        # "Waiting" has a part for each elevator: its name, then figures. With many elevators: its name and a number
+        self.max_figures = MAX_FIGURES if len(building.elevators) <= 3 else 0
+        name = Font(self.root, family=FONT, size=-17, weight="bold")
+        self.name_w = max(name.measure(spec.id) for spec in building.elevators) + 6
+        self.group_w = self.name_w + max(self.max_figures, 2) * FIGURE_W + 14
+        self.width = max(MIN_W, self.waiting_x + self.group_w * len(building.elevators) + MARGIN)
         self.canvas = tkinter.Canvas(
             self.root, width=self.width, height=self.bottom + FOOTER, background=WHITE, highlightthickness=0
         )
@@ -155,9 +161,9 @@ class Window:
         self._draw_header(snapshot, finished)
         for index, elevator in enumerate(snapshot.elevators):
             self._draw_elevator(index, elevator)
-        waiting = Counter(floor for elevator in snapshot.elevators for floor in elevator.waiting)
-        for floor, count in waiting.items():
-            self._draw_waiting(self._y(floor) - self.row / 2, count)
+            for floor, count in Counter(elevator.waiting).items():
+                x = self.waiting_x + index * self.group_w
+                self._draw_waiting(x, self._y(floor) - self.row / 2, elevator.elevator_id, count)
 
     def _draw_header(self, snapshot: Snapshot, finished: bool) -> None:
         """The allocator, the virtual time, the speed, and whether the view is paused or finished."""
@@ -191,21 +197,25 @@ class Window:
         if not closed:
             self._text(right + 10, y, elevator.doors, 17, anchor="w", tags="live")
 
-    def _draw_waiting(self, y: float, count: int) -> None:
-        """The number of waiting passengers on a floor, and a figure for each one, up to MAX_FIGURES."""
-        self._text(self.waiting_x + 26, y, str(count), self.text_size, bold=True, anchor="e", tags="live")
+    def _draw_waiting(self, x: float, y: float, elevator_id: str, count: int) -> None:
+        """Who waits on a floor for one elevator: its name, and a figure for each passenger, or a number if many."""
+        self._text(x, y, elevator_id, min(17, self.text_size), bold=True, anchor="w", fill=ELEVATOR, tags="live")
+        x += self.name_w
+        figures = count if count <= self.max_figures else min(1, self.max_figures)
+        for i in range(figures):
+            self._draw_figure(x + FIGURE_W * (i + 0.5), y)
+        if count > self.max_figures:
+            self._text(x + FIGURE_W * figures + 4, y, str(count), self.text_size, bold=True, anchor="w", tags="live")
+
+    def _draw_figure(self, x: float, y: float) -> None:
+        """One waiting passenger: a head and shoulders."""
         size = min(20, self.row - 5)
         head, top = size * 0.4, y - size / 2
-        for i in range(min(count, MAX_FIGURES)):
-            x = self.waiting_x + 44 + i * 17
-            self.canvas.create_oval(x - head / 2, top, x + head / 2, top + head, fill=WAITING, outline="", tags="live")
-            side, neck, foot = round(size * 0.36), top + head + 2, y + size / 2
-            left_half = (x - side, foot, x - side, neck + 4, x - side + 4, neck)
-            right_half = (x + side - 4, neck, x + side, neck + 4, x + side, foot)
-            self.canvas.create_polygon(left_half + right_half, fill=WAITING, outline="", tags="live")
-        if count > MAX_FIGURES:
-            x = self.waiting_x + 44 + MAX_FIGURES * 17 - 7
-            self._text(x, y, "+", self.text_size, bold=True, anchor="w", tags="live")
+        self.canvas.create_oval(x - head / 2, top, x + head / 2, top + head, fill=WAITING, outline="", tags="live")
+        side, neck, foot = round(size * 0.36), top + head + 2, y + size / 2
+        left_half = (x - side, foot, x - side, neck + 4, x - side + 4, neck)
+        right_half = (x + side - 4, neck, x + side, neck + 4, x + side, foot)
+        self.canvas.create_polygon(left_half + right_half, fill=WAITING, outline="", tags="live")
 
 
 def show(simulation: Simulation, speed: float, title: str) -> None:

@@ -56,6 +56,7 @@ The exact tests: steps, expected results and actual results. The strategy is in 
 | TC-47 | Small steps give the same rows | NFR-01, FR-14 | Scenario | Example configuration with `max_persons = 3`, `evening`, 60 requests | Call `advance` in steps of 0.33, 7 and 100 s and read a snapshot after each, with both allocators | The rows equal those of `run` (D22) | `test_determinism.py::test_steps_give_the_same_rows` (parametrize) |
 | TC-48 | Pace of the view | FR-04, NFR-05 | Unit | none | Speed 20 and a frame of 0.05 s and of 5 s; pause; double and halve near the limits | 1 s and 2 s of virtual time (a frame counts at most 0.1 s); 0 while paused; the speed stays in 1 to 1000 | `test_gui.py::test_pace_follows_the_speed`, `test_pace_caps_a_long_frame`, `test_pace_pause`, `test_pace_limits` |
 | TC-49 | The output path is checked before the run | FR-12, FR-03 | Scenario | none | (a) The output is an input file: the same path, a relative path, a path with `..`, upper case, a symbolic link, a hard link. (b) The output is a folder, or is under a file. (c) A run that fails, with an old output file and without one | (a), (b) An error before the run starts, and the inputs do not change. (c) The old file does not change, and no new file is created. Upper case and the symbolic link are skipped where the system does not support them | `test_output.py::test_output_is_an_input`, `test_output_cannot_be_written`, `test_check_output_changes_nothing`; `test_simulation.py::test_bad_output_stops_before_the_run`, `test_failed_run_keeps_the_old_output`; `test_generator.py::test_output_is_the_config`; `test_compare.py::test_table_cannot_be_written` |
+| TC-50 | The window shows the allocation, and it fits | FR-14 | GUI | A display | (a) Passengers wait on one floor for two and for four elevators, 1 to 12 for each. (b) One and two elevators, finished, at x1000 and x1.95 | (a) The name of each elevator, with a figure for each passenger, or a number: above 4 passengers, or with more than 3 elevators. All of it is inside the window. (b) The window is at most 750 pixels wide, so two fit side by side on 1536; the parts of the header do not touch and are not cut. Skipped when there is no display | `test_gui.py::test_waiting_shows_the_elevator`, `test_header_fits` |
 
 ## 2. Test run log
 One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number without a run. The first row is added after the first run of `python -m pytest -q`.
@@ -78,6 +79,8 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in two parts at the same time | 407 passed | MEASURED (longest part 18.38 s) | After the new look of the window (`gui/window.py` only). Also: `evening` 100 with both allocators in the window at x1000, watched to the end and closed early: `output.csv` equals a run without the GUI. Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `python -m elevator_sim ... --gui --speed 5`, `evening` 100, both allocators | TC-41 passed | Manual | Again, on the new look of the window. Checked by the developer |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in three parts at the same time | 432 passed, 1 skipped | MEASURED (longest part 19.06 s) | After the fixes of the P7 step 7 review: also TC-14, TC-49, and more of TC-09 and TC-40. Skipped: the symbolic link of TC-49, which needs a Windows privilege; a folder link (junction) was checked by hand. In a copy, the window code was broken in five ways (`--speed` ignored, frozen window, each of the three keys), and each made a test fail. Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in four parts at the same time | 440 passed, 1 skipped | MEASURED (longest part 17.18 s) | After the window shows the elevator of each waiting passenger: also TC-50. Skipped: the symbolic link of TC-49. Two real windows were 1472 pixels wide together, on a screen of 1536. Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `python -m elevator_sim ... --gui --speed 5`, `evening` 100, both allocators | TC-41 passed | Manual | Again, after the window shows the elevator of each waiting passenger. Checked by the developer |
 
 ## 3. Acceptance criteria
 | AC | Tests |
@@ -85,7 +88,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | AC-1 Reads `requests.csv`, writes `output.csv` | TC-10, TC-15, TC-27 |
 | AC-2 Same inputs, same output; randomness only in the Simulator and the Generator | TC-18, TC-26, TC-32, TC-33 |
 | AC-3 Invalid input is rejected | TC-04 to TC-09, TC-12, TC-13 |
-| AC-4 A GUI exists, and the Simulator runs without it | TC-38, TC-39, TC-40, TC-41, TC-47 |
+| AC-4 A GUI exists, and the Simulator runs without it | TC-38, TC-39, TC-40, TC-41, TC-47, TC-50 |
 | AC-5 The allocator does not import the Simulator | TC-14, TC-26 |
 | AC-6 Both allocators report their sums | TC-31, TC-34 (and S2, S3 in P8) |
 | AC-7 Metrics are computed from `output.csv` (and `requests.csv`, to group repeats) | TC-24, TC-25 |

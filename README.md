@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7 steps 1a to 6 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest or the Insertion allocator (`--allocator`), and a full elevator leaves passengers behind who call again. Insertion chooses the elevator where the sum of total times grows the least (`docs/results.md` compares the two). The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). `--gui` shows the run in a window. Next is step 7 (code review). There are 433 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a to 6 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest or the Insertion allocator (`--allocator`), and a full elevator leaves passengers behind who call again. Insertion chooses the elevator where the sum of total times grows the least (`docs/results.md` compares the two). The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). `--gui` shows the run in a window. Next is step 7 (code review). There are 441 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -51,7 +51,7 @@ The run prints a summary. To summarize a run that is already on the disk:
 ```
 
 ## Watch a run
-Add `--gui` to see the building from the side: the elevators, their doors, the number of passengers, the next stops and who waits on each floor. `--speed` is 1 (real time) to 1000, default 10. Space pauses, Up and Down double or halve the speed. The result does not depend on the window, also if you close it early.
+Add `--gui` to see the building from the side: the elevators, their doors, the number of passengers, the next stops, and on each floor who waits and for which elevator. `--speed` is 1 (real time) to 1000, default 10. Space pauses, Up and Down double or halve the speed. The result does not depend on the window, also if you close it early.
 
 ![The same 100 evening requests at the same moment, with Nearest and with Insertion](docs/images/gui_nearest_insertion.png)
 
