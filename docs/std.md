@@ -62,6 +62,8 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 21/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 3 passed | MEASURED (0.81 s) | TC-01 to TC-03 only (the skeleton smoke tests). Run by the developer |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 39 passed | MEASURED (0.76 s) | After P7.1: TC-01 to TC-05, and tests of the model, rules 6 and 8 and the state message. Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 179 passed | MEASURED (0.68 s) | After P7 step 1a: also TC-06 to TC-11, TC-13, TC-16 to TC-19, and tests of `Elevator` with the TC-44 numbers (TC-44 itself runs in step 1b) and 100 random runs. Run by Claude Code |
+| 29/12/2026 | GitHub Actions, `windows-latest` and `macos-15-intel`, Python 3.11 | `python -m pytest -q` | Both jobs passed | MEASURED (commit `6193a4c`) | TC-42: the first run on macOS (NFR-03) |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 208 passed | MEASURED (0.89 s) | After P7 step 1b: also TC-12, TC-15, TC-27, TC-28, TC-30, TC-44, and Nearest without "expected full" (part of TC-21). Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |

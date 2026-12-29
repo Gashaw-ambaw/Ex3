@@ -3,7 +3,7 @@
 How each component is built. Status: DRAFT (P4). IDs: `CMP-nn` in `sdd.md`; `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`; `MSG-nn` in `api.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Message order and the Python interface are in `api.md`.
 
 ## 1. Scope and stack
-Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so it can move to the board, subject to Q-5 (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `heapq` (event list), `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
+Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so it can move to the board, subject to Q-5 (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
 
 | Component | Folder or file | Note |
 |---|---|---|
@@ -128,7 +128,7 @@ sequenceDiagram
 
 **Timing of `allocate` (NFR-02).** `Simulation` times each call with `time.perf_counter` and prints the maximum next to the Metrics summary (`api.md` section 5).
 
-**Clock (D13).** Next-event clock: a `heapq` of events (request, arrival, doors open, doors closed), ordered by time and then by sequence number. The time jumps to the next event. So `output.csv` does not depend on the speed-up or on the GUI (NFR-01). **Speed-up affects only the GUI**: it sets how fast the GUI follows virtual time. With the GUI off the run is as fast as it can be (NFR-05).
+**Clock (D13).** Next-event clock. Each elevator knows its own next event (arrival, doors open or doors closed), and the loop takes the earliest of these and the next request. There is no event list, so a change of target leaves no old event to remove. At equal times the request goes first (a passenger who calls as the doors become fully open boards), then the elevators in configuration order. The time jumps to the next event. So `output.csv` does not depend on the speed-up or on the GUI (NFR-01). **Speed-up affects only the GUI**: it sets how fast the GUI follows virtual time. With the GUI off the run is as fast as it can be (NFR-05).
 
 **Limits.** Floors are discrete (accepted by the lecturer); doors open only at a stop; no elevator out of service (Q-2); `max_weight_kg` is not used (D4). **Known limitation:** in a lobby rush the doors may open and close several times, until the elevator is full (D17).
 
@@ -158,6 +158,6 @@ The configuration file is the contract JSON, and nothing else: no extra keys (co
 - **SCAN as the "smart" method:** it is a classic baseline, not an improvement we can justify here; Nearest and insertion differ more in what they use.
 - **A network between Simulator and Allocator in the first version** (D9).
 - **3D GUI:** out of scope (lecturer: 2D side view is enough).
-- **A simulation library (SimPy):** a loop with `heapq` is enough and avoids a dependency (`tools_report.md`).
+- **A simulation library (SimPy):** a simple loop over the next events is enough and avoids a dependency (`tools_report.md`).
 - **Fixed time step `t = t + dt`** (the lecturer's example; we deviate on purpose): the event times would be rounded to `dt`, so `output.csv` would depend on `dt`.
 - **Nearest by time to pickup:** would make Nearest too close to insertion; FR-10 says current floor.

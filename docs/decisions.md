@@ -27,7 +27,7 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: the order depends only on virtual time, so runs repeat exactly (NFR-01); NFR-02 then measures computing time only. Closes Q-4.
 - D12. The Allocator interface is `init(config)` and `allocate(request, states) -> Response`, by duck typing, with no base class.
   Why: the simplest form; the Link and the board code can offer the same calls (NFR-04). The abstract `Allocator` in the skeleton is replaced in P7.1.
-- D13. The clock jumps from event to event (`heapq`); the speed-up only sets the pace of the GUI.
+- D13. The clock jumps from event to event, each time to the earliest next event of the requests and the elevators; the speed-up only sets the pace of the GUI.
   Why: `output.csv` then does not depend on a time step or on the GUI (NFR-01). A deliberate difference from the lecturer's `t = t + dt` example.
 - D14. The Simulator and the Allocator each keep their own copy of the motion formulas and the stop-order rule (D7); a test compares them.
   Why: the Allocator may not import the Simulator (NFR-04), so the duplication is on purpose.

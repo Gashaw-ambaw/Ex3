@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7.1 (config loader) and P7 step 1a (requests, motion, stop order, `Elevator`) done, step 1b (simulation loop, Nearest) next. There are 179 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a and 1b done: the simulator runs from `requests.csv` to `output.csv` with the Nearest allocator. Next is step 2 (full elevator). There are 208 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -29,6 +29,20 @@ Each kind of item has a prefix and a running number, so one file can point to an
 | TC-01.. | test cases | `std.md` |
 
 Chain: A -> FR/NFR -> UC -> CMP -> TC (the traceability table in `srs.md`). Contract sections are cited as "contract 12"; roadmap steps are P1.2 and so on.
+
+## Run a simulation
+After the setup in "Run the tests". On Windows (PowerShell):
+
+```powershell
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --out out/output.csv
+```
+
+On macOS:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --out out/output.csv
+```
 
 ## Run the tests
 

@@ -13,14 +13,14 @@ Not reused: the lecturer asked for our own definition and not to copy an existin
 |---|---|---|---|
 | Tests | `pytest` | Use | In `pyproject.toml`, version not pinned |
 | Schema check | `jsonschema` (Draft 2020-12) | Use | Already used in `tests/test_smoke.py` |
-| Event list | `heapq` (standard library) | Use | A simple loop; no library needed |
+| Event list | `heapq` (standard library) | Not used | The loop takes the earliest next event of a few elevators (D13); a heap would keep old events after a change of target |
 | Random numbers | `random` (standard library) | Use | Seeded per passenger (`edd.md` section 5) |
 | GUI | `tkinter` (standard library) | Use | Canvas is enough for a 2D side view. On macOS a Homebrew Python may need the `python-tk` package: **not verified**, check in P7.8 |
 | CI | GitHub Actions | Use | Runs `pytest` on Windows and macOS (NFR-03). Free standard runners for public repos ([docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)); private repos: cost not verified |
 | Property tests | `hypothesis` | Rejected | One parametrized test over 20 seeds is enough. Not verified |
 | Coverage | `pytest-cov` | Rejected | Exit criteria use requirement coverage (`stp.md` section 4). Not verified |
 | Import rules | `import-linter` | Rejected | An `ast` test checks the few rules (TC-26). Not verified |
-| Simulation library | SimPy | Rejected | Not needed for a loop with `heapq`; one more dependency. Not verified here |
+| Simulation library | SimPy | Rejected | Not needed for a simple loop; one more dependency. Not verified here |
 | GUI | pygame, matplotlib animation | Rejected | Outside the standard library; no gain for a 2D view |
 
 ## 4. ESP32 toolchain
@@ -32,4 +32,4 @@ Only after the lecturer's guidance (D1). Assumption, **not verified**: MicroPyth
 Works on Windows and macOS, simple, maintained, small.
 
 ## 6. Decisions
-`pytest`, `jsonschema`, `heapq`, `random`, `tkinter`. These are implementation choices and stay in `edd.md` section 1; they do not go to `decisions.md`.
+`pytest`, `jsonschema`, `random`, `tkinter`. These are implementation choices and stay in `edd.md` section 1; they do not go to `decisions.md`.
