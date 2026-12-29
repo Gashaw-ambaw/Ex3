@@ -16,7 +16,7 @@ The system has three parts:
 | A1 | Repo | This GitHub repo |
 | A2 | Optimization problem | `docs/srs.md` |
 | A3 | High-level design | `docs/sdd.md` |
-| A4 | Low-level design | `docs/edd.md`, class stubs in `src/elevator_sim/model/` |
+| A4 | Low-level design | `docs/edd.md`, classes in `src/elevator_sim/model/` |
 | A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required), then one smarter method (a target, chosen in `edd.md`) |
 | A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/example.config.json` |
 | A7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |

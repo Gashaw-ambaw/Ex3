@@ -46,7 +46,7 @@ How the runs were made: a temporary script, not in the repository. Two equal ele
 | `evening` | 100 | 83 | 17 | 55 | 0 | 130.2 | 87.5 | 257.7 |
 | `day` | 300 | 265 | 35 | 183 | 34 | 146.6 | 93.9 | 821.3 (R238) |
 
-**Example "R238": the longest wait in `day`.** To repeat it (seed 42 is in the configuration; `PYTHONPATH` as in the README; on macOS `.venv/bin/python`). In step 5, run the second command again with `--allocator insertion`.
+**Example "R238": the longest wait in `day`.** To repeat it (seed 42 is in the configuration; `PYTHONPATH` as in the README; on macOS `.venv/bin/python`). For Insertion, run the second command again with `--allocator insertion`.
 
 ```
 .venv/Scripts/python -m elevator_sim.formats.generator --config config/example.config.json --pattern day --count 300 --out out/day300.csv
@@ -132,3 +132,5 @@ What worked, what did not, what is left.
 - In a lobby rush the doors may open and close several times, until the elevator is full (`edd.md` section 3, D17).
 - **A repeat request can lose its place (Q-1).** Boarding follows the order of assignment, and a repeat is a new assignment, so someone who called later can board first. It happened only under overload: with 300 requests in 30 minutes (seed 42), 72 of 338 failed boardings in `morning`, 22 of 254 in `lunch` and 44 of 656 in `evening`. It did not happen in the four runs of the table above (0 of 36).
 - **Low floors may wait long on the way down,** because the elevator fills on the high floors first (example "R238"). A soft cap on the wait is decided in P8 (D3).
+- **Insertion gets slow when very many passengers wait** (MEASURED 29/12/2026, one PC). The longest `allocate` was 25.5 ms with 300 `evening` requests (seed 42), 125 ms with 400, and 303 ms with 400 calls at the same second. More calls than that may pass the 0.5 s of NFR-02. Why: `edd.md` section 3.
+- **The window fits about 5 elevators** on a screen 1536 pixels wide. With more it is wider than the screen, and it cannot be resized. From 4 elevators, waiting passengers are shown as a number without figures. The run and `output.csv` do not depend on this.

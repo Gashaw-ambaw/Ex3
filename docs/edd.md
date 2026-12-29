@@ -10,11 +10,12 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | model | `model/` | Immutable data classes of the contract. No logic. `formats/messages.py` turns them into message dicts |
 | CMP-01 Generator | `formats/generator.py` | |
 | CMP-02 Loader | `formats/config_loader.py` | Also reads `requests.csv` |
-| CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` (new) has `boarding_time` |
+| CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` has `boarding_time` |
 | CMP-04 Allocator | `allocation/` | Imports only `model` |
 | CMP-05 Metrics | `metrics.py` | Reads `output.csv` and `requests.csv` |
 | CMP-06 GUI | `gui/` | `window.py` draws and is the only file that imports `tkinter`; `pace.py` has the speed and the pause |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
+| none (a script) | `compare.py` | Runs the Generator, the Simulator and Metrics for each seed, pattern and allocator, and writes one table (UC-06) |
 
 ## 2. Class diagrams
 ```mermaid
@@ -32,6 +33,7 @@ classDiagram
     class ElevatorSnapshot { +elevator_id +floor +doors +persons +queue +waiting }
     class NearestAllocator { +init(config) +allocate(request, states) Response }
     class InsertionAllocator { +init(config) +allocate(request, states) Response }
+    class ElevatorModel { +spec +riders +waiting +direction +queue +phase +next_event_s +add(request, t) +update(t, state) +expected_full(request) bool +finish_sum(new) float +step() +persons() int }
     Simulation --> Elevator
     Simulation --> EventLog
     Simulation ..> Snapshot
@@ -41,13 +43,16 @@ classDiagram
     Simulation ..> NearestAllocator : any allocator
     NearestAllocator ..> SimulationConfig
     InsertionAllocator ..> SimulationConfig
+    NearestAllocator --> ElevatorModel : one for each elevator
+    InsertionAllocator --> ElevatorModel : one for each elevator
+    ElevatorModel --> ElevatorSpec
 ```
 
 - **`model`** (frozen data classes, no logic): `ElevatorSpec`, `Building` (with its optional metadata, e.g. `lobby_floor`), `SimulationConfig`, `Request`, `Response`, `ElevatorState`. `Person` and `Floor` are not classes (lecturer, key points section 3).
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. It has no clock: the loop calls `step` at `next_event_s`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state (`closed`, `opening`, or `open` until they are closed again), passengers, queue, and the floors of the passengers who wait for it. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
-- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv, requests_csv)`, `format_summary`, `original_id`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
+- **Functions, not classes**: `load_config(path)`, `load_requests(path, config)`, `generate_requests(config, pattern, count)`, `check_output(path, *inputs)`, `summarize(output_csv, requests_csv)`, `format_summary(summary)`, `original_id(request_id, input_ids)`, `travel_time(d, v, a)`, `stop_time`, `boarding_time`, `plan_stops(position, direction, riders, waiting, blocked)`.
 - **Repeated requests in Metrics (Q-1).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. This is our rule and not in the contract, so an `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`. `summarize` returns a plain dict, and `format_summary` makes the text, so a script can compare many runs (P8). A passenger without a DROPOFF is an error: a sum without them would look better than it is. An elevator is listed only if it has a row in `output.csv`, because Metrics does not read the configuration.
 - **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). All the numbers here are **our choice**, with no source:
@@ -88,7 +93,7 @@ The door state is an **estimate** (boarding times are random); an error changes 
 **Smarter method: ETA insertion (D21).** For each eligible elevator, estimate the time at which each passenger assigned to it would finish (the sum over its passengers), once with and once without the new request, planned by `plan_stops` below. If the new passenger calls after the doors at `src` are fully open, the plan has another door cycle there; its `door_close_s + door_open_s` counts for the new passenger and for everyone it delays. A passenger who would be left behind by a full elevator calls again in the same elevator in this run (D20), so their delay counts too. Choose the elevator with the smallest increase of the sum. On a tie, the first in the configuration. This also puts passengers who go to the same floors into one car, as destination dispatch asks.
 - Chosen after the comparison with Nearest (D21, `results.md`). No learning and no tuning (D2).
 - The comparison is between these two, on the same scenarios and seed (UC-06). A comparison with the literature is outside Ex3 (the lecturer offered it for the course project, key points section 10).
-- Complexity: one request costs `O(|E_i| * (queue length + passengers))`. **ESTIMATE:** small, so NFR-02 should not be at risk on a PC; measured in P8.
+- Complexity: for each eligible elevator the model runs forward until its last passenger arrives, and plans the stops again at every stop and for every passenger left behind. So the cost grows faster than the number of passengers `P` who are assigned and not yet delivered: **MEASURED** (29/12/2026, one forward run of one elevator): 9.5 ms for 100, 48 ms for 200 and 294 ms for 400. In normal loads this is far below the 0.5 s of NFR-02; the limit is in `results.md`, "Known limitations".
 - Sources for the idea, **abstracts only, not read in full:** [Ansari et al.](https://www.atlantis-press.com/article/126029525.pdf), [arXiv 2208.08948](https://arxiv.org/pdf/2208.08948), [US8104585](https://patents.google.com/patent/US8104585). A KTH thesis reports that reinforcement learning did not help in a small building ([link](https://www.kth.se/social/files/588617c2f276547fe1dbf8d2/AJanssonKUgglaLingvall_dkand15.pdf), abstract only).
 
 **Stop-order rule (D7, D16): `plan_stops(position, direction, riders, waiting, blocked)`.** A pure function. The elevator keeps its riders and its waiting passengers and recomputes the stops from them after every change; no list of floors is edited. The result is the floors in order (`ElevatorState.queue`).
@@ -155,7 +160,7 @@ sequenceDiagram
 ## 6. Errors and validation
 The schema is checked with `jsonschema` against `docs/contract/elevator-contract.schema.json`. The 8 rules of contract 13 are small functions. An error says the **file**, the **line or key**, and the **rule** (FR-01, FR-02).
 
-| Contract 13 rule | Checked by | Function (skeleton) |
+| Contract 13 rule | Checked by | Function |
 |---|---|---|
 | 1 | Loader (CMP-02) | `check_unique_elevator_ids` |
 | 2 | Loader | `check_elevator_floors_subset` |
@@ -169,9 +174,10 @@ The schema is checked with `jsonschema` against `docs/contract/elevator-contract
 Invalid input stops the run or the generation before it starts (UC-03). So does an output path that is one of the input files (under any name, or a link) or that cannot be written: `check_output` in `formats/output.py`. An old output file changes only after the run succeeded. A failed rule 8 stops the run (FR-08).
 
 ## 7. Configuration
-The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments (proposal, final names in P7):
+The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments:
 - Run: `--config`, `--requests`, `--allocator` (`nearest` or `insertion`), `--speed`, `--gui`, `--out`. `--speed` is 1 to 1000, default 10, and has an effect only with `--gui`.
 - Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`, `day`), `--count`, `--out`. A separate command: `python -m elevator_sim.formats.generator`. The seed comes from the configuration.
+- Compare: `python -m elevator_sim.compare`, with `--config`, `--seeds`, `--patterns`, `--allocators`, `--count` and `--out` (a folder).
 - Summary of a run that is already on the disk: `python -m elevator_sim.metrics`, with `--output` and `--requests`.
 
 ## 8. Rejected alternatives

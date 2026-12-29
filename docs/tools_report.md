@@ -15,7 +15,7 @@ Not reused: the lecturer asked for our own definition and not to copy an existin
 | Schema check | `jsonschema` (Draft 2020-12) | Use | Already used in `tests/test_smoke.py` |
 | Event list | `heapq` (standard library) | Not used | The loop takes the earliest next event of a few elevators (D13); a heap would keep old events after a change of target |
 | Random numbers | `random` (standard library) | Use | Seeded per passenger (`edd.md` section 5) |
-| GUI | `tkinter` (standard library) | Use | Canvas is enough for a 2D side view. On macOS a Homebrew Python may need the `python-tk` package: **not verified**, check in P7.8 |
+| GUI | `tkinter` (standard library) | Use | Canvas is enough for a 2D side view. On macOS a Homebrew Python may need the `python-tk` package: **not verified**. The CI passes on macOS, but it is not checked whether the window tests ran there |
 | CI | GitHub Actions | Use | Runs `pytest` on Windows and macOS (NFR-03). Free standard runners for public repos ([docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)); private repos: cost not verified |
 | Property tests | `hypothesis` | Rejected | One parametrized test over 20 seeds is enough. Not verified |
 | Coverage | `pytest-cov` | Rejected | Exit criteria use requirement coverage (`stp.md` section 4). Not verified |

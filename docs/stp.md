@@ -24,10 +24,10 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 - **CI** is not a level. It runs the same tests on another system (section 3).
 
 ## 3. Environment
-- Python 3.11 or newer (`pyproject.toml`). Windows is where the tests run now.
-- **CI (NFR-03):** GitHub Actions runs `pytest` on Windows and on macOS (`.github/workflows/test.yml`). The repo is public, and the standard runners are free for public repos ([GitHub docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). If the repo becomes private, this decision is checked again (the macOS cost for private repos is not verified). NFR-03 stays **ESTIMATE** until the CI has run.
+- Python 3.11 or newer (`pyproject.toml`). The developer or Claude Code runs the tests on Windows, and the CI runs them on Windows and macOS.
+- **CI (NFR-03):** GitHub Actions runs `pytest` on Windows and on macOS (`.github/workflows/test.yml`). The repo is public, and the standard runners are free for public repos ([GitHub docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). If the repo becomes private, this decision is checked again (the macOS cost for private repos is not verified). It has passed on both systems (NFR-03, **MEASURED**: `std.md` section 2).
 - **MEASURED** is a number from a run, written with date, command and system. **ESTIMATE** is any number without a run (0.5 s, the speed range, the number of tests before `std.md` is complete).
-- The developer runs the tests; the result is added to the run log in `std.md` section 2.
+- The result of each run is added to the run log in `std.md` section 2.
 
 ## 4. Entry and exit criteria
 **Entry**
@@ -35,7 +35,7 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 - In every code step the test is written before the code, and at the start of the step all earlier tests are green.
 
 **Exit**
-1. Every FR and NFR has at least one test that ran and passed, except FR-15, which is BLOCKED. Q-2 and Q-5 are open and have no tests.
+1. Every FR and NFR has at least one test that ran and passed, except FR-15, which is BLOCKED. The open questions Q-2 and Q-5 have no tests.
 2. AC-1 to AC-7 are linked to tests in `std.md` section 3, and all pass.
 3. No open "important" finding from `/code-review`.
 
@@ -46,8 +46,8 @@ Test cases, the run log and the reference scenarios: `std.md`.
 
 ## 6. Risks
 1. **ESP is not tested** (D1). FR-15 stays BLOCKED.
-2. **macOS is tested only through the CI**, and until it runs NFR-03 is ESTIMATE.
+2. **macOS is tested only through the CI.** It is not checked whether the window tests run there or are skipped.
 3. **The GUI drawing is checked by hand.** The automatic tests check the data and that the window opens.
-4. **Q-2 and Q-5 are open.** They have no tests yet.
+4. **The open questions Q-2 and Q-5 have no tests yet.**
 5. **Insertion may not beat Nearest** in the generated scenarios S2 and S3. That is a result to report in `results.md`, not a failure (D15).
 6. **`tkinter` on macOS** may need a separate install (`tools_report.md`, not verified). Where there is no display the smoke test skips, so the CI may not prove the window.

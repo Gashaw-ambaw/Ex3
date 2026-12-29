@@ -27,7 +27,7 @@ Why: the order depends only on virtual time, so it is the same on every run (NFR
 init(config: SimulationConfig) -> None
 allocate(request: Request, states: list[ElevatorState]) -> Response
 ```
-Any object with these two methods is an allocator (no base class). `NearestAllocator`, `InsertionAllocator` and the Link (CMP-07) have it. The Simulator does not know which one it has (D9). The objects are the immutable classes of `model`. A test sends each message through JSON and back and checks it against the schema (sdd section 3).
+Any object with these two methods is an allocator (no base class). `NearestAllocator` and `InsertionAllocator` have it, and the Link (CMP-07) will have it. The Simulator does not know which one it has (D9). The objects are the immutable classes of `model`. A test sends each message through JSON and back and checks it against the schema (sdd section 3).
 
 ## 4. Transport
 - PC: an in-process call (D9).
