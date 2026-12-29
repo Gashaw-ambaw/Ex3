@@ -12,6 +12,7 @@ from test_messages import validate
 from test_model import make_spec
 
 from elevator_sim.__main__ import main
+from elevator_sim.allocation.insertion import InsertionAllocator
 from elevator_sim.allocation.nearest import NearestAllocator
 from elevator_sim.formats.config_loader import load_config, load_requests
 from elevator_sim.formats.output import original_id
@@ -312,7 +313,7 @@ class NearestWithoutPersons(NearestAllocator):
         return super().allocate(request, [replace(state, persons=None) for state in states])
 
 
-@pytest.mark.parametrize("allocator", [NearestAllocator, NearestWithoutPersons])
+@pytest.mark.parametrize("allocator", [NearestAllocator, NearestWithoutPersons, InsertionAllocator])
 def test_wrong_model_never_stops_the_run(allocator):
     """60 fixed seeds, random boarding times and 1 to 4 places: the model is often wrong, everyone still arrives."""
     for seed in range(60):

@@ -4,12 +4,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from .allocation.insertion import InsertionAllocator
 from .allocation.nearest import NearestAllocator
 from .formats.config_loader import load_config, load_requests
 from .metrics import format_summary, summarize
 from .sim.engine import Simulation
 
-ALLOCATORS = {"nearest": NearestAllocator}
+ALLOCATORS = {"nearest": NearestAllocator, "insertion": InsertionAllocator}
 
 
 def main(argv: list[str] | None = None) -> None:

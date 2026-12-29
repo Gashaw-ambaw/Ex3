@@ -43,3 +43,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: the lecturer asks for realistic patterns; the numbers are our choice, because we have no data.
 - D20. In the cost of Insertion, a passenger left behind calls again in the same elevator.
   Why: their delay is counted without an invented penalty.
+- D21. Insertion is the smarter allocator (FR-11); Nearest stays as the baseline.
+  Why: a smaller sum of total times in 147 of 150 measured runs.

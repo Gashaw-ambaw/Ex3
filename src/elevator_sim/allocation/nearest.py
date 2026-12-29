@@ -4,6 +4,7 @@ from __future__ import annotations
 from ..model.building import SimulationConfig
 from ..model.elevator import ElevatorState
 from ..model.request import Request, Response
+from .candidates import candidates
 from .elevator_model import ElevatorModel
 
 
@@ -20,14 +21,7 @@ class NearestAllocator:
 
     def allocate(self, request: Request, states: list[ElevatorState]) -> Response:
         """Choose an elevator for one request, using the latest elevator states."""
-        suitable = []
-        for state in states:
-            model = self.models[state.elevator_id]
-            model.update(request.time_s, state)
-            if model.spec.stops_at(request.src) and model.spec.stops_at(request.dst):
-                suitable.append(state)
-        with_place = [state for state in suitable if not self.models[state.elevator_id].expected_full(request)]
-        # min keeps the first one on a tie, and the states are in configuration order (D11).
-        best = min(with_place or suitable, key=lambda state: abs(state.floor - request.src))
-        self.models[best.elevator_id].add(request, request.time_s)
-        return Response(request.request_id, best.elevator_id)
+        # min keeps the first one on a tie.
+        _, best = min(candidates(self.models, request, states), key=lambda pair: abs(pair[0].floor - request.src))
+        best.add(request, request.time_s)
+        return Response(request.request_id, best.spec.id)

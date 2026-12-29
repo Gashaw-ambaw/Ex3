@@ -1,14 +1,17 @@
-# Tests for the allocators: Nearest with "expected full" (D4), and the allocator's model of one elevator (D18).
+# Tests for the allocators: Nearest and Insertion with "expected full" (D4), and the allocator's model of one elevator (D18).
+import random
 from dataclasses import replace
 
 import pytest
 from test_model import make_spec
 
 from elevator_sim.allocation.elevator_model import IDLE, OPEN, ElevatorModel
+from elevator_sim.allocation.insertion import InsertionAllocator, added_time
 from elevator_sim.allocation.nearest import NearestAllocator
 from elevator_sim.model.building import Building, SimulationConfig
-from elevator_sim.model.elevator import ElevatorState
+from elevator_sim.model.elevator import BoardingTime, ElevatorState
 from elevator_sim.model.request import Request, Response
+from elevator_sim.sim.engine import Simulation
 
 ALL = tuple(range(-2, 21))
 
@@ -190,3 +193,92 @@ def test_expected_full_ends(monkeypatch):
     monkeypatch.setattr(ElevatorModel, "step", lambda self: steps.append(1) or ([], [], []))
     assert model.expected_full(Request("New", 0.0, 3, 4))  # nobody ever boards
     assert len(steps) == 6 * (61 + 1) + 3
+
+
+def test_added_time_of_an_idle_elevator():
+    """By hand: doors 2.0, boarding and closing 3.7, travel 8.92, doors 2.0. The time of the call does not matter."""
+    model = model_at(0)
+    model.update(10.0, report(10.0, 0, ()))
+    assert added_time(model, Request("R1", 10.0, 0, 5)) == pytest.approx(16.62, abs=0.005)
+
+
+def test_added_time_counts_the_extra_door_cycle():
+    """TC-45 b: R2 calls after the doors opened. R1 is delayed by 5.70 and R2 needs 19.82."""
+    model = model_at(0)
+    model.add(Request("R1", 0.0, 0, 5), 0.0)
+    model.update(2.5, report(2.5, 0, (5,), persons=1))
+    assert added_time(model, Request("R2", 2.5, 0, 5)) == pytest.approx(25.52, abs=0.005)
+
+
+def test_finish_sum_counts_who_is_left_behind():
+    """D20: with one place, R2 calls again and arrives at 45.85, as in TC-29. The model itself does not change."""
+    model = model_at(0, max_persons=1)
+    model.add(Request("R1", 0.0, 0, 5), 0.0)
+    before = (ids(model.waiting), model.queue, model.next_event_s)
+    assert model.finish_sum(Request("R2", 0.0, 0, 5)) == pytest.approx(16.62 + 45.85, abs=0.01)
+    assert (ids(model.waiting), model.queue, model.next_event_s) == before
+
+
+def test_finish_sum_ignores_unknown_persons():
+    """The report has one person more than the model. Nobody knows where they leave: they must not fill the cabin."""
+    model = model_at(0, max_persons=1)
+    model.update(0.0, report(0.0, 0, (), persons=1))
+    assert model.finish_sum(Request("R1", 0.0, 0, 5)) == pytest.approx(16.62, abs=0.005)
+
+
+def test_finish_sum_ends(monkeypatch):
+    """An endless run stops at the limit, and everyone who is left counts as finished then."""
+    model = model_at(0)
+    model.add(Request("R1", 0.0, 0, 5), 0.0)
+    steps = []
+    monkeypatch.setattr(ElevatorModel, "step", lambda self: steps.append(1) or ([], [], []))
+    assert model.finish_sum() == 2.0
+    assert len(steps) == 3 * (1 + 2) ** 2
+
+
+@pytest.mark.parametrize(
+    "served, floors, persons, src, dst, expected",
+    [
+        pytest.param([ALL, ALL], [0, 8], [0, 0], 6, 1, "E2", id="smallest increase"),
+        pytest.param([ALL, ALL], [8, 4], [0, 0], 6, 1, "E1", id="tie, first in the configuration"),
+        pytest.param([ALL, (0, 6)], [20, 6], [0, 0], 6, 1, "E1", id="the best one does not stop at dst"),
+        pytest.param([ALL, (0, 6)], [20, 6], [0, 0], 1, 6, "E1", id="the best one does not stop at src"),
+        pytest.param([ALL, ALL], [0, 8], [0, 13], 6, 1, "E1", id="the best one is expected full"),
+        pytest.param([ALL, ALL], [0, 8], [13, 13], 6, 1, "E2", id="all expected full, the best anyway"),
+    ],
+)
+def test_insertion(served, floors, persons, src, dst, expected):
+    """TC-22."""
+    specs = tuple(replace(make_spec(f), id=f"E{i}") for i, f in enumerate(served, start=1))
+    allocator = InsertionAllocator()
+    allocator.init(SimulationConfig(seed=1, building=Building("B", ALL, specs)))
+    states = [ElevatorState(s.id, 0.0, floor, (), n) for s, floor, n in zip(specs, floors, persons)]
+    assert allocator.allocate(Request("R1", 0.0, src, dst), states) == Response("R1", expected)
+
+
+def test_insertion_looks_at_the_passengers_it_has():
+    """E1 is nearer to R2, but it goes up to 20 with R1 first."""
+    specs = tuple(replace(make_spec(ALL), id=f"E{i}") for i in (1, 2))
+    allocator = InsertionAllocator()
+    allocator.init(SimulationConfig(seed=1, building=Building("B", ALL, specs)))
+    idle = [ElevatorState("E1", 0.0, 5), ElevatorState("E2", 0.0, 8)]
+    assert allocator.allocate(Request("R1", 0.0, 5, 20), idle).elevator_id == "E1"
+    busy = [ElevatorState("E1", 1.0, 5, (5, 20)), ElevatorState("E2", 1.0, 8)]
+    assert allocator.allocate(Request("R2", 1.0, 6, 0), busy).elevator_id == "E2"
+
+
+def test_estimate_close():
+    """TC-23: one elevator, std = 0, all calls at 0. The estimate is the simulated sum, also with a full elevator."""
+    retries = 0
+    for seed in range(50):
+        rng = random.Random(seed)
+        boarding = BoardingTime(1.2, 0, 0)
+        spec = replace(make_spec(ALL), initial_floor=rng.randint(0, 7), max_persons=rng.randint(1, 3), boarding_time_s=boarding)
+        requests = [Request(f"R{n}", 0.0, *rng.sample(range(8), 2)) for n in range(8)]
+        model = ElevatorModel(spec)
+        for request in requests:
+            model.add(request, 0.0)
+        rows = Simulation(SimulationConfig(1, Building("B", ALL, (spec,))), NearestAllocator()).run(requests).rows
+        assert model.finish_sum() == pytest.approx(sum(r["time_s"] for r in rows if r["event"] == "DROPOFF"), abs=1e-6)
+        retries += sum(r["event"] == "ASSIGN" for r in rows) - len(requests)
+    assert retries > 50  # the runs really have full elevators

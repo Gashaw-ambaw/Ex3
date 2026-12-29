@@ -1,4 +1,5 @@
-"""The allocator's own model of one elevator (D18, EDD section 3), used for "expected full" (D4).
+"""The allocator's own model of one elevator (D18, EDD section 3), used for "expected full" (D4)
+and for the cost of Insertion.
 
 The formulas and `plan_stops` are copies of the Simulator's on purpose (D14); a test compares them.
 Plain classes and simple modules only, so that the file can move to the board (Q-5).
@@ -142,6 +143,28 @@ class ElevatorModel:
             if request in left_behind:
                 return True
         return True  # never boards: D4 still chooses an elevator if all are expected full
+
+    def finish_sum(self, new=None) -> float:
+        """Run a copy forward until nobody is left, and return the sum of the times at which they arrive.
+
+        `new` is one more passenger, who calls now. Who is left behind calls again in the same elevator (D20).
+        """
+        model = self._copy()
+        model._extra = 0  # nobody knows where these persons leave, so they would fill the cabin forever
+        if new is not None:
+            model.add(new, new.time_s)
+        passengers = len(model.riders) + len(model.waiting)
+        total = t = 0.0
+        # Between two failures of one passenger somebody arrives, so this limit is enough.
+        for _ in range(3 * (passengers + 2) ** 2):
+            if model.next_event_s is None:
+                break
+            t = model.next_event_s
+            left, _, left_behind = model.step()
+            total += len(left) * t
+            for passenger in sorted(left_behind, key=lambda p: p.request_id):
+                model.add(passenger, t)
+        return total + (len(model.riders) + len(model.waiting)) * t
 
     def step(self) -> tuple:
         """Do the next event. Return who left, who boarded and who was left behind (full cabin)."""
