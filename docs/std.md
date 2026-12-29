@@ -74,6 +74,8 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 378 passed | MEASURED (13.84 s) | After P7 step 5: also TC-22, TC-23, TC-31, TC-33, TC-34, the cost of Insertion by hand, and a model with riders for both directions. Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in three parts at the same time | 407 passed | MEASURED (longest part 21.77 s) | After P7 step 6: also TC-37 to TC-40, TC-47, TC-48. TC-41 is manual (next row). The capture mode is now `sys`: with the default (`fd`), `tkinter` failed at random to read its own files in 15 of 24 runs of `test_gui.py`, with `sys` in 0 of 24. Run by Claude Code |
 | 29/12/2026 | Windows 11, `.venv` | `python -m elevator_sim ... --gui --speed 5`, `evening` 100, both allocators | TC-41 passed | Manual | All three points of TC-41. Also: dragging the window does not make the time jump; at the end FINISHED is shown and closing prints the summary. Checked by the developer |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in two parts at the same time | 407 passed | MEASURED (longest part 18.38 s) | After the new look of the window (`gui/window.py` only). Also: `evening` 100 with both allocators in the window at x1000, watched to the end and closed early: `output.csv` equals a run without the GUI. Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `python -m elevator_sim ... --gui --speed 5`, `evening` 100, both allocators | TC-41 passed | Manual | Again, on the new look of the window. Checked by the developer |
 
 ## 3. Acceptance criteria
 | AC | Tests |
