@@ -35,7 +35,7 @@ Any object with these two methods is an allocator (no base class). `NearestAlloc
 - With the Link, virtual time waits until the Response arrives, so a slow link does not change the results (the lecturer proposed one process and a simple queue, key points section 5).
 
 ## 5. Timing
-- NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the maximum next to the Metrics summary. Metrics reads only `output.csv`, which has no computing times. It is not enforced on a PC.
+- NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the maximum next to the Metrics summary. Metrics reads `output.csv` and `requests.csv`, which have no computing times. It is not enforced on a PC.
 - With the Link, the measured time includes the link; this is compared to NFR-02 after the guidance.
 
 ## 6. Errors

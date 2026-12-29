@@ -1,5 +1,7 @@
 # Scenario tests of the event loop: the hand-computed examples, message order, bad answers and edge cases.
 import csv
+import random
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from test_model import make_spec
 from elevator_sim.__main__ import main
 from elevator_sim.allocation.nearest import NearestAllocator
 from elevator_sim.formats.config_loader import load_config, load_requests
+from elevator_sim.formats.output import original_id
 from elevator_sim.model.building import Building, SimulationConfig
 from elevator_sim.model.elevator import BoardingTime
 from elevator_sim.model.request import Request, Response
@@ -21,9 +24,9 @@ SAMPLE = ROOT / "data" / "requests_sample.csv"
 FLOORS = tuple(range(-5, 21))
 
 
-def config_with(*initial_floors):
+def config_with(*initial_floors, max_persons=13):
     """Equal elevators E1, E2.. with the values of contract 12 and std = 0."""
-    base = replace(make_spec(FLOORS), boarding_time_s=BoardingTime(mean=1.2, std=0, min=0.3))
+    base = replace(make_spec(FLOORS), max_persons=max_persons, boarding_time_s=BoardingTime(mean=1.2, std=0, min=0.3))
     specs = tuple(replace(base, id=f"E{i}", initial_floor=f) for i, f in enumerate(initial_floors, start=1))
     return SimulationConfig(seed=42, building=Building("B", FLOORS, specs))
 
@@ -189,3 +192,112 @@ def test_bad_input_writes_no_file(tmp_path):
     with pytest.raises(SystemExit, match="bad.csv: line 2: request R1: rule 6"):
         main(["--config", str(EXAMPLE), "--requests", str(bad), "--out", str(out)])
     assert not out.exists()
+
+
+def test_full_elevator_all_rows():
+    """TC-29 a: the rows of std.md section 5."""
+    rows = run(config_with(0, max_persons=1), Request("R1", 0.0, 0, 5), Request("R2", 0.0, 0, 5))
+    assert [(r["request_id"], f"{r['time_s']:.2f}", r["event"], r["floor"]) for r in rows] == [
+        ("R1", "0.00", "ASSIGN", 0),
+        ("R2", "0.00", "ASSIGN", 0),
+        ("R1", "2.00", "PICKUP", 0),
+        ("R2-2", "2.00", "ASSIGN", 0),
+        ("R1", "16.62", "DROPOFF", 5),
+        ("R2-2", "31.23", "PICKUP", 0),
+        ("R2-2", "45.85", "DROPOFF", 5),
+    ]
+
+
+def test_full_elevator_opens_for_a_planned_pickup():
+    """TC-29 b: full on arrival at 5. The doors open, nobody leaves, and R2 has to call again."""
+    result = times(run(config_with(0, max_persons=1), Request("R1", 0.0, 0, 9), Request("R2", 1.0, 5, 9)))
+    assert result == {
+        ("R1", "ASSIGN"): 0,
+        ("R2", "ASSIGN"): 1,
+        ("R1", "PICKUP"): 2,
+        ("R2-2", "ASSIGN"): pytest.approx(16.62, abs=0.005),
+        ("R1", "DROPOFF"): pytest.approx(28.78, abs=0.005),
+        ("R2-2", "PICKUP"): pytest.approx(42.15, abs=0.005),
+        ("R2-2", "DROPOFF"): pytest.approx(55.52, abs=0.005),
+    }
+
+
+@pytest.mark.parametrize(
+    "start, places, r1, r2, expected",
+    [
+        pytest.param(0, 2, (0, 0, 5), (1, 0, 5), (2.00, 17.82, 2.00, 17.82), id="a, doors opening"),
+        pytest.param(0, 2, (0, 0, 5), (2.5, 0, 5), (2.00, 22.32, 7.70, 22.32), id="b, boarding"),
+        pytest.param(0, 2, (0, 0, 5), (4, 0, 5), (2.00, 22.32, 7.70, 22.32), id="c, closing"),
+        pytest.param(5, 2, (0, 5, 9), (2.5, 5, 0), (2.00, 15.37, 28.73, 43.35), id="d, other direction"),
+        pytest.param(0, 1, (0, 0, 5), (2.5, 0, 5), (2.00, 16.62, 31.23, 45.85), id="e, full"),
+        pytest.param(0, 2, (0, 0, 5), (18, 5, 0), (2.00, 16.62, 22.32, 36.93), id="f, empty cabin"),
+    ],
+)
+def test_late_call(start, places, r1, r2, expected):
+    """TC-45: a call while the elevator is at the floor. Nobody sends a second request."""
+    result = times(run(config_with(start, max_persons=places), Request("R1", *r1), Request("R2", *r2)))
+    keys = [("R1", "PICKUP"), ("R1", "DROPOFF"), ("R2", "PICKUP"), ("R2", "DROPOFF")]
+    assert len(result) == 6
+    assert [result[key] for key in keys] == pytest.approx(expected, abs=0.005)
+
+
+def retries(rows, input_ids):
+    """Each id that is not in the input, with its original by the rule of original_id."""
+    return {r["request_id"]: original_id(r["request_id"], input_ids) for r in rows if r["request_id"] not in input_ids}
+
+
+def test_retry_id_skips_an_id_of_the_input():
+    """R2 is left behind, and another passenger is already called R2-2 (later in the file)."""
+    ids = {"R1", "R2", "R2-2"}
+    requests = [Request("R1", 0.0, 0, 5), Request("R2", 0.0, 0, 5), Request("R2-2", 200.0, 3, 8)]
+    rows = run(config_with(0, max_persons=1), *requests)
+    assert retries(rows, ids) == {"R2-3": "R2"}
+    assert [r["src"] for r in rows if r["request_id"] == "R2-2"] == [3, 3, 3]
+    assert original_id("R2-2", ids) == "R2-2"
+
+
+def test_input_passenger_with_a_suffix_is_left_behind():
+    ids = {"R1", "R2-2"}
+    rows = run(config_with(0, max_persons=1), Request("R1", 0.0, 0, 5), Request("R2-2", 0.0, 0, 5))
+    assert retries(rows, ids) == {"R2-2-2": "R2-2"}
+
+
+def test_left_behind_twice():
+    """Three passengers and one place: R3 fails twice, and both retries come from R3 itself."""
+    rows = run(config_with(0, max_persons=1), *(Request(f"R{n}", 0.0, 0, 5) for n in (1, 2, 3)))
+    assert retries(rows, {"R1", "R2", "R3"}) == {"R2-2": "R2", "R3-2": "R3", "R3-3": "R3"}
+
+
+def test_random_runs_with_full_elevators():
+    """50 fixed seeds, 1 to 3 places: no elevator is over its limit, and each original arrives once."""
+    seen_retries = 0
+    for seed in range(50):
+        rng = random.Random(seed)
+        places = rng.randint(1, 3)
+        # Ids that look like retries (R3-2, R3-2-2) are in the input on purpose.
+        ids = [f"R{n}{suffix}" for n in range(8) for suffix in ("", "-2", "-2-2")]
+        t, requests = 0.0, []
+        for request_id in rng.sample(ids, len(ids)):
+            t += rng.choice([0, 0, rng.uniform(0, 10)])
+            src, dst = rng.sample(range(0, 8), 2)
+            requests.append(Request(request_id, t, src, dst))
+        rows = run(config_with(0, 7, max_persons=places), *requests)
+        load = Counter()
+        for row in rows:
+            load[row["elevator_id"]] += {"ASSIGN": 0, "PICKUP": 1, "DROPOFF": -1}[row["event"]]
+            assert 0 <= load[row["elevator_id"]] <= places, seed
+        arrived = [original_id(r["request_id"], set(ids)) for r in rows if r["event"] == "DROPOFF"]
+        assert sorted(arrived) == sorted(ids), seed
+        assigned = [r["request_id"] for r in rows if r["event"] == "ASSIGN"]
+        assert len(assigned) == len(set(assigned)), seed
+        trips = {r.request_id: (r.src, r.dst) for r in requests}
+        assert all((r["src"], r["dst"]) == trips[original_id(r["request_id"], set(ids))] for r in rows), seed
+        seen_retries += len(assigned) - len(ids)
+    assert seen_retries > 50  # the runs really have full elevators
+
+
+def test_retries_are_sent_in_the_order_of_their_new_ids():
+    """R2 becomes R2-3 and R2-2 becomes R2-2-2, so R2-2-2 is sent first (api.md section 2)."""
+    rows = run(config_with(0, max_persons=1), *(Request(i, 0.0, 0, 5) for i in ("R1", "R2", "R2-2")))
+    assigned = [r["request_id"] for r in rows if r["event"] == "ASSIGN"]
+    assert assigned[3:5] == ["R2-2-2", "R2-3"]

@@ -1,4 +1,7 @@
-"""EventLog: collects the ASSIGN, PICKUP and DROPOFF rows and writes output.csv (contract 12)."""
+"""EventLog: collects the ASSIGN, PICKUP and DROPOFF rows and writes output.csv (contract 12).
+
+Also `original_id`: which input request a retry belongs to.
+"""
 from __future__ import annotations
 
 import csv
@@ -6,6 +9,14 @@ from pathlib import Path
 
 OUTPUT_HEADER = ["request_id", "time_s", "src", "dst", "elevator_id", "event", "floor"]
 EVENTS = ("ASSIGN", "PICKUP", "DROPOFF")
+
+
+def original_id(request_id: str, input_ids) -> str:
+    """The passenger behind an output row. `input_ids` are the ids of requests.csv (Q-1).
+
+    An id of the input is itself. Any other id is a retry: its original is the id without the last "-n".
+    """
+    return request_id if request_id in input_ids else request_id.rpartition("-")[0]
 
 
 class EventLog:

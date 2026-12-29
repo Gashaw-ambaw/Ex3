@@ -31,7 +31,7 @@ The exact tests: steps, expected results and actual results. The strategy is in 
 | TC-22 | Insertion | FR-11 | Unit | none | Smallest increase of the sum; a tie; an elevator that cannot serve the pair; all expected full | The smallest; first in the config; never chosen; one is chosen anyway | `test_allocators.py::test_insertion` |
 | TC-23 | Allocator estimate matches the simulation | FR-11 | Scenario | S1 | Compare the allocator's estimated sum with the simulated sum | Close. Tolerance set in P7 (ESTIMATE) | `test_allocators.py::test_estimate_close` |
 | TC-24 | Metrics | FR-13 | Unit | none | A hand-built `output.csv` | Sum, mean wait, mean ride, mean and maximum total, maximum wait are equal to the hand values | `test_metrics.py::test_summarize` |
-| TC-25 | Metrics groups a repeated request | FR-13, FR-17 | Unit | none | Rows of `R5` and `R5-2` | Counted as one passenger, from the first ASSIGN to the last DROPOFF. Depends on Q-1 | `test_metrics.py::test_repeated_request` |
+| TC-25 | Metrics groups a repeated request | FR-13, FR-17 | Unit | none | Rows of `R5` and `R5-2`, and a `requests.csv` with `R5` only | Counted as one passenger, from the first ASSIGN to the last DROPOFF. Depends on Q-1 | `test_metrics.py::test_repeated_request` |
 | TC-26 | Allocator uses only the contract | NFR-04, C5 | Unit | none | `ast` check of every file in `allocation/`. (a) Imports: only `model` and the standard library; `random`, `os`, `socket` and the project packages `sim`, `gui`, `formats` and `comm` are forbidden. (b) No call to `open`. Source of the bans: `sdd.md`, CMP-04 row ("Must not") | No forbidden import and no `open` call | `test_architecture.py::test_allocation_imports`, `::test_no_open` |
 | TC-27 | Full run on the sample file | FR-12, FR-05 | Scenario | none | Run `data/requests_sample.csv` | Each row of `output.csv` is checked against `OutputCsvRow` in the schema, and each request has ASSIGN, PICKUP and DROPOFF | `test_simulation.py::test_sample_run` |
 | TC-28 | Message order | FR-07, FR-09 | Scenario | none | A spy allocator records the calls | No request before its time; before each Request, one state per elevator in config order; equal times by `request_id`. Depends on Q-6 | `test_simulation.py::test_message_order` |
@@ -64,6 +64,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 179 passed | MEASURED (0.68 s) | After P7 step 1a: also TC-06 to TC-11, TC-13, TC-16 to TC-19, and tests of `Elevator` with the TC-44 numbers (TC-44 itself runs in step 1b) and 100 random runs. Run by Claude Code |
 | 29/12/2026 | GitHub Actions, `windows-latest` and `macos-15-intel`, Python 3.11 | `python -m pytest -q` | Both jobs passed | MEASURED (commit `6193a4c`) | TC-42: the first run on macOS (NFR-03) |
 | 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 208 passed | MEASURED (0.89 s) | After P7 step 1b: also TC-12, TC-15, TC-27, TC-28, TC-30, TC-44, and Nearest without "expected full" (part of TC-21). Run by Claude Code |
+| 29/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 223 passed | MEASURED (0.89 s) | After P7 step 2a: also TC-29, TC-45, retry ids that do not collide with the input, and random runs with full elevators. Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |
@@ -74,7 +75,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | AC-4 A GUI exists, and the Simulator runs without it | TC-38, TC-39, TC-40, TC-41 |
 | AC-5 The allocator does not import the Simulator | TC-14, TC-26 |
 | AC-6 Both allocators report their sums | TC-31, TC-34 (and S2, S3 in P8) |
-| AC-7 Metrics are computed from `output.csv` | TC-24, TC-25 |
+| AC-7 Metrics are computed from `output.csv` (and `requests.csv`, to group repeats) | TC-24, TC-25 |
 
 ## 4. Reference scenarios (FR-11, D15)
 - **S1, by hand, an assert test.** Its own small config, not a copy of the contract: two identical elevators, floors 0 to 20, `std = 0`; E1 starts at floor 5, E2 at floor 8. R1 at t = 0 from 5 to 20; R2 at t = 1 from 6 to 0. Nearest gives R2 to E1 (distance 1), which first goes up to 20; Insertion gives it to E2. The expected output is computed by hand and saved as a golden file in `tests/data/s1/` (`config.json`, `requests.csv`, `expected_output.csv`). The exact numbers are set in P7.

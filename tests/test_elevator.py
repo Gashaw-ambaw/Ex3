@@ -12,8 +12,8 @@ from elevator_sim.sim.elevator import Elevator, Passenger
 HALF_OF_3_FLOORS = (3 / 0.8 + 0.8 / 0.3) / 2  # half the time of a trip of 3 floors
 
 
-def elevator_at(floor):
-    return Elevator(replace(make_spec(tuple(range(-5, 21))), initial_floor=floor))
+def elevator_at(floor, max_persons=13):
+    return Elevator(replace(make_spec(tuple(range(-5, 21))), initial_floor=floor, max_persons=max_persons))
 
 
 def call(request_id, src, dst, boarding_s=1.2):
@@ -27,7 +27,7 @@ def drive(elevator, calls):
     def run_until(limit):
         while elevator.next_event_s is not None and elevator.next_event_s < limit:
             t = elevator.next_event_s
-            left, boarded = elevator.step(t)
+            left, boarded, _ = elevator.step(t)
             dropoffs.update((p.request_id, t) for p in left)
             pickups.update((p.request_id, t) for p in boarded)
 
@@ -58,7 +58,7 @@ def test_door_cycle_of_one_passenger():
     while elevator.next_event_s is not None:
         t = elevator.next_event_s
         seen.append((pytest.approx(t, abs=0.005), *elevator.step(t)))
-    assert [(2.0, [], [rider]), (5.7, [], []), (17.12, [], []), (19.12, [rider], []), (22.82, [], [])] == seen
+    assert [(2.0, [], [rider], []), (5.7, [], [], []), (17.12, [], [], []), (19.12, [rider], [], []), (22.82, [], [], [])] == seen
 
 
 def test_state_during_a_trip():
@@ -166,10 +166,11 @@ def test_floor_never_goes_back_and_is_exact_at_rest(start, end):
 
 
 def test_random_runs_deliver_everyone():
-    """100 fixed seeds: every passenger is delivered, and no rider ever moves away from their floor."""
+    """100 fixed seeds, 1 to 3 places: everyone is delivered, the cabin is never over its limit,
+    and no rider ever moves away from their floor. Who is left behind calls again at once."""
     for seed in range(100):
         rng = random.Random(seed)
-        elevator = elevator_at(rng.randint(-5, 20))
+        elevator = elevator_at(rng.randint(-5, 20), max_persons=rng.randint(1, 3))
         calls, t = [], 0.0
         for n in range(25):
             t += rng.choice([0, rng.uniform(0, 3), rng.uniform(0, 40)])
@@ -177,13 +178,16 @@ def test_random_runs_deliver_everyone():
             calls.append((t, call(f"R{n}", src, dst, rng.uniform(0.3, 2))))
         ids = {passenger.request_id for _, passenger in calls}
         delivered = []
-        for _ in range(1000):  # a limit, so a stuck elevator fails and does not run forever
+        for _ in range(3000):  # a limit, so a stuck elevator fails and does not run forever
             if calls and (elevator.next_event_s is None or calls[0][0] <= elevator.next_event_s):
                 now, passenger = calls.pop(0)
                 elevator.add(passenger, now)
             elif elevator.next_event_s is not None:
                 now = elevator.next_event_s
-                left, _ = elevator.step(now)
+                left, _, left_behind = elevator.step(now)
+                assert len(elevator.riders) <= elevator.spec.max_persons, seed
+                for passenger in left_behind:
+                    elevator.add(passenger, now)
                 assert all(p.dst == elevator.position(now) for p in left), seed
                 delivered += [p.request_id for p in left]
             else:
@@ -194,3 +198,20 @@ def test_random_runs_deliver_everyone():
                     assert (rider.dst - rider.src) * elevator.direction > 0, (seed, rider)
                     assert abs(rider.dst - there) <= abs(rider.dst - here) + 1e-9, (seed, rider)
         assert len(delivered) == len(ids) and set(delivered) == ids, seed
+
+
+def test_full_cabin_takes_the_first_assigned():
+    elevator = elevator_at(0, max_persons=2)
+    first, second, third = (call(f"R{n}", 0, 5) for n in (3, 1, 2))
+    for passenger in (first, second, third):
+        elevator.add(passenger, 0)
+    assert elevator.step(2.0) == ([], [first, second], [third])
+    assert elevator.state(2.0).persons == 2
+    assert elevator.queue == (5,)  # who is left behind is no longer waiting for this elevator
+
+
+def test_who_leaves_makes_room():
+    elevator = elevator_at(0, max_persons=1)
+    first, second = call("R1", 0, 5), call("R2", 5, 9)
+    result = drive(elevator, [(0, first), (1, second)])
+    assert result == (near(R1=2.0, R2=16.62), near(R1=16.62, R2=31.18))

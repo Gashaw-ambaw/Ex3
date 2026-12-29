@@ -22,3 +22,4 @@ Every use of an AI tool in this project. The "What I did" cells are mine to edit
 | 29/12/2026 | Claude Code | Grill the design before the rest of P7 | 7 questions; found two design bugs (stop order, full-elevator loop); agreed the fixes, tests and P7 order | | see git log |
 | 29/12/2026 | Claude Code | P7 step 1a with tests first: requests loader, motion, stop order, `Elevator` | Wrote the code and tests (179 pass), fixed the stop-time text in `edd.md`, found why the macOS CI does not run | | see git log |
 | 29/12/2026 | Claude Code | P7 step 1b with tests first: simulation loop, `output.csv`, Nearest, command line | Wrote the code and tests (208 pass), ran the sample file, updated D13 (no `heapq`) and the documents | | see git log |
+| 29/12/2026 | Claude Code | P7 step 2a with tests first: full elevator, retries, late calls | Wrote the code and tests (223 pass), checked the retry id rule, updated the document lines on grouping and weight | | see git log |

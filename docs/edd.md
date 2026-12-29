@@ -12,7 +12,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-02 Loader | `formats/config_loader.py` | Also reads `requests.csv` |
 | CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` (new) has `boarding_time` |
 | CMP-04 Allocator | `allocation/` | Imports only `model` |
-| CMP-05 Metrics | `metrics.py` (new) | Reads `output.csv` only |
+| CMP-05 Metrics | `metrics.py` (new) | Reads `output.csv` and `requests.csv` |
 | CMP-06 GUI | `gui/` | |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
 
@@ -45,8 +45,8 @@ classDiagram
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. It has no clock: the loop calls `step` at `next_event_s`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state, passengers and queue. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
-- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv)`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
-- **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. Metrics groups rows by the id before the suffix and counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. The generator makes only ids like `R<n>`. **Not in the contract:** it is a proposal to the lecturer (Q-1). A file from another generator with `-` in its ids may be grouped wrongly.
+- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv, requests_csv)`, `original_id`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
+- **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. **Not in the contract:** it is a proposal to the lecturer (Q-1). An `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`.
 - **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). Our proposal: `morning` up from `lobby_floor`, `evening` down to it, `lunch` both ways. Details, times and distributions are fixed in P7.2. Every random draw comes from the seed (C5).
 - **Review of SOLID:** after the code is written, without class hierarchies.
@@ -130,7 +130,7 @@ sequenceDiagram
 
 **Clock (D13).** Next-event clock. Each elevator knows its own next event (arrival, doors open or doors closed), and the loop takes the earliest of these and the next request. There is no event list, so a change of target leaves no old event to remove. At equal times the request goes first (a passenger who calls as the doors become fully open boards), then the elevators in configuration order. The time jumps to the next event. So `output.csv` does not depend on the speed-up or on the GUI (NFR-01). **Speed-up affects only the GUI**: it sets how fast the GUI follows virtual time. With the GUI off the run is as fast as it can be (NFR-05).
 
-**Limits.** Floors are discrete (accepted by the lecturer); doors open only at a stop; no elevator out of service (Q-2); `max_weight_kg` is not used (D4). **Known limitation:** in a lobby rush the doors may open and close several times, until the elevator is full (D17).
+**Limits.** Floors are discrete (accepted by the lecturer); doors open only at a stop; no elevator out of service (Q-2); `max_weight_kg` is not enforced, because a Request has no weight (contract 9, D4). **Known limitation:** in a lobby rush the doors may open and close several times, until the elevator is full (D17).
 
 ## 6. Errors and validation
 The schema is checked with `jsonschema` against `docs/contract/elevator-contract.schema.json`. The 8 rules of contract 13 are small functions. An error says the **file**, the **line or key**, and the **rule** (FR-01, FR-02).

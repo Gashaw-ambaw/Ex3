@@ -62,7 +62,7 @@ All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submiss
 - AC-4. A GUI exists, and the simulator also runs without it.
 - AC-5. The allocator does not import the simulator; they talk only through the contract messages (`srs.md`, NFR-04).
 - AC-6. Nearest and one smarter allocator run on the same seed, and each reports its sum of total times (`srs.md`, FR-10, FR-11).
-- AC-7. The metrics are computed from `output.csv` (`srs.md`, FR-13).
+- AC-7. The metrics are computed from `output.csv`, with `requests.csv` to group repeated requests (`srs.md`, FR-13).
 
 ## 6. Assumptions and roles
 **Roles:** the student develops the whole project; the lecturer approved the class contract, gives the ESP32 guidance and accepts the deliverables.

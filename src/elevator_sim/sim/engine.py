@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import deque
 
-from ..formats.output import EventLog
+from ..formats.output import EventLog, original_id
 from ..model.building import SimulationConfig
 from ..model.request import Request, Response
 from .boarding import boarding_time
@@ -34,11 +34,15 @@ class Simulation:
         self.allocator = allocator  # any object with init and allocate (D12)
         self.elevators: list[Elevator] = []
         self.log = EventLog()
+        self._input_ids: set[str] = set()
+        self._used_ids: set[str] = set()
 
     def run(self, requests: list[Request]) -> EventLog:
         """Run all requests from time 0 until every elevator is idle, and return the event rows."""
         self.elevators = [Elevator(spec) for spec in self.config.elevators]
         self.log = EventLog()
+        self._input_ids = {request.request_id for request in requests}
+        self._used_ids = set(self._input_ids)
         self.allocator.init(self.config)
         pending = deque(sorted(requests, key=lambda r: (r.time_s, r.request_id)))
         while True:
@@ -68,10 +72,22 @@ class Simulation:
         elevator.add(Passenger(request.request_id, request.src, request.dst, boarding_s), t)
 
     def _step(self, elevator: Elevator) -> None:
-        """Do the next event of one elevator and record who left and who boarded."""
+        """Do the next event of one elevator, record who left and who boarded, and send the retries (FR-17)."""
         t = elevator.next_event_s
-        left, boarded = elevator.step(t)
+        left, boarded, left_behind = elevator.step(t)
         for passenger in left:
             self.log.add("DROPOFF", passenger, elevator.spec.id, passenger.dst, t)
         for passenger in boarded:
             self.log.add("PICKUP", passenger, elevator.spec.id, passenger.src, t)
+        retries = [Request(self._retry_id(p.request_id), t, p.src, p.dst) for p in left_behind]
+        for request in sorted(retries, key=lambda r: r.request_id):
+            self._assign(request)
+
+    def _retry_id(self, request_id: str) -> str:
+        """A free id built from the original one: R5 gives R5-2, then R5-3. Ids already taken are skipped."""
+        original = original_id(request_id, self._input_ids)
+        number = 2
+        while f"{original}-{number}" in self._used_ids:
+            number += 1
+        self._used_ids.add(f"{original}-{number}")
+        return f"{original}-{number}"
