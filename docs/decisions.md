@@ -3,8 +3,8 @@
 Settled decisions only, two lines each (what and why). Only architecture, design, scope and success-measure decisions go here; small and medium ones stay in the document they belong to. Every contract change is a decision. Open questions go to `srs.md`, section 7.
 
 ## Log
-- D1. ESP32 is best effort, only after the lecturer's guidance.
-  Why: the lecturer called it the small part and said to wait for his guidance.
+- D1. ESP32 (assignment item 11): a minimal version is a goal; it starts only after the lecturer's guidance.
+  Why: it is a required item; the lecturer said to wait for his guidance.
 - D2. Learning-based allocation is out of scope; Nearest first, one smarter method is a target.
   Why: small time budget; the lecturer asked for a simple method first.
 - D3. The objective is the sum of total times (`DROPOFF - ASSIGN`) only; maximum wait is reported. A soft cap on the wait is decided in P8.
@@ -33,3 +33,9 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: the Allocator may not import the Simulator (NFR-04), so the duplication is on purpose.
 - D15. FR-11 is checked by an assert on S1, a small hand-built scenario; the generated scenarios S2 and S3 are P8 measurements, reported as they are.
   Why: an assert on a generated scenario may fail on an unlucky seed; S1 is deterministic.
+- D16. The stop order is recomputed from riders and waiting passengers (`plan_stops`), not inserted into a list of floors.
+  Why: a floor list loses the direction and can leave a passenger waiting forever.
+- D17. Boarding is fixed when the doors are fully open; a later call going the same way gets another stop there; a full elevator does not reopen.
+  Why: PICKUP stays "the doors opened" (contract 12), and there is no loop at one instant.
+- D18. The allocator advances its own model to the request time; `ElevatorState` corrects it.
+  Why: the queue holds floors, not passengers, so only a missing floor proves anything.

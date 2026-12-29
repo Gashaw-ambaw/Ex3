@@ -3,7 +3,7 @@
 How each component is built. Status: DRAFT (P4). IDs: `CMP-nn` in `sdd.md`; `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`; `MSG-nn` in `api.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Message order and the Python interface are in `api.md`.
 
 ## 1. Scope and stack
-Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so it can move to the board (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `heapq` (event list), `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
+Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so it can move to the board, subject to Q-5 (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `heapq` (event list), `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
 
 | Component | Folder or file | Note |
 |---|---|---|
@@ -27,7 +27,7 @@ classDiagram
     class Response { +request_id +elevator_id }
     class ElevatorState { +elevator_id +time_s +floor +queue +persons +load_kg }
     class Simulation { +run(requests) EventLog +snapshot() Snapshot }
-    class Elevator { +spec +queue +passengers +position(t) +state(t) ElevatorState +insert(request) }
+    class Elevator { +spec +queue +passengers +position(t) +state(t) ElevatorState +add(request) }
     class Passenger { +request_id +src +dst +boarding_s }
     class EventLog { +add(event, request, elevator, floor, t) +write_csv(path) }
     class Snapshot { +time_s +elevators }
@@ -47,28 +47,46 @@ classDiagram
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state, passengers and queue. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
-- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv)`, `travel_time`, `stop_time`, `boarding_time`.
+- **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv)`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
 - **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. Metrics groups rows by the id before the suffix and counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. The generator makes only ids like `R<n>`. **Not in the contract:** it is a proposal to the lecturer (Q-1). A file from another generator with `-` in its ids may be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`.
 - **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). Our proposal: `morning` up from `lobby_floor`, `evening` down to it, `lunch` both ways. Details, times and distributions are fixed in P7.2. Every random draw comes from the seed (C5).
 - **Review of SOLID:** after the code is written, without class hierarchies.
 
 ## 3. Allocation methods
-Interface: `init(config)` once, then `allocate(request, states) -> Response` (`api.md`). The allocator keeps its own model of each elevator (contract 8) and records each Response it gives. It corrects the model from `states` (`floor`, `queue`, and `persons` when present).
+Interface: `init(config)` once, then `allocate(request, states) -> Response` (`api.md`). 
+
+**Allocator model (D18).** The first Nearest (P7 step 1b) uses only the reported state. The model is added when it is first needed ("expected full", D4). The allocator records each Response it gives, advances each elevator of its model (contract 8) to `request.time_s` with `plan_stops` and the mean boarding time, and then corrects it from `ElevatorState`, in this order:
+1. `dst` not in `queue`: the passenger has left.
+2. Otherwise `src` not in `queue`: the passenger is no longer waiting. The model decides whether they are in the cabin or have left, because `dst` may be in the queue for someone else.
+3. Otherwise the model decides: the queue holds floors, not passengers, so a floor in it proves nothing about one passenger.
+
+The model applies `max_persons`: a passenger who, by its computation, was on the boarding list and did not fit is removed, because the repeat request replaces them. A later call to a full elevator is kept: that passenger stays assigned.
+
+`persons`, when present, overrides the model's count. The door state is an **estimate** (boarding times are random); an error changes only the quality of the choice. The model uses plain classes and no PC-only libraries, so it can run on the board, subject to Q-5.
 
 **Eligible set.** `E_i` = elevators that stop at `src` and `dst` (srs section 1). From it, remove the elevators expected to be full when they arrive at `src` (D4). If none is left, use `E_i` (D4).
 
 **Nearest (FR-10).** Choose the eligible elevator whose current `floor` is nearest to `src`. On a tie, the first in the configuration. It ignores queues and time on purpose, so that the comparison in UC-06 means something.
 
-**Smarter method: ETA insertion (candidate).** For each eligible elevator, estimate the time at which each passenger assigned to it would finish (the sum over its passengers), once with and once without the new request inserted by the stop-order rule below. Choose the elevator with the smallest increase of the sum. On a tie, the first in the configuration. This also puts passengers who go to the same floors into one car, as destination dispatch asks.
+**Smarter method: ETA insertion (candidate).** For each eligible elevator, estimate the time at which each passenger assigned to it would finish (the sum over its passengers), once with and once without the new request, planned by `plan_stops` below. If the new passenger calls after the doors at `src` are fully open, the plan has another door cycle there; its `door_close_s + door_open_s` counts for the new passenger and for everyone it delays. Choose the elevator with the smallest increase of the sum. On a tie, the first in the configuration. This also puts passengers who go to the same floors into one car, as destination dispatch asks.
 - It is a **candidate only**. The final choice is made in P7.7, after the Nearest results. No learning and no tuning (D2).
 - The comparison is between these two, on the same scenarios and seed (UC-06). A comparison with the literature is outside Ex3 (the lecturer offered it for the course project, key points section 10).
 - Complexity: one request costs `O(|E_i| * (queue length + passengers))`. **ESTIMATE:** small, so NFR-02 should not be at risk on a PC; measured in P8.
 - Sources for the idea, **abstracts only, not read in full:** [Ansari et al.](https://www.atlantis-press.com/article/126029525.pdf), [arXiv 2208.08948](https://arxiv.org/pdf/2208.08948), [US8104585](https://patents.google.com/patent/US8104585). A KTH thesis reports that reinforcement learning did not help in a small building ([link](https://www.kth.se/social/files/588617c2f276547fe1dbf8d2/AJanssonKUgglaLingvall_dkand15.pdf), abstract only).
 
-**Stop-order rule (D7).** The queue is the list of floors the elevator will stop at, in order. It is made of one or more *sweeps*: runs in one direction. A new passenger `(src, dst)` goes into the first sweep that goes in the passenger's direction and in which `src` is still ahead of the elevator. `dst` goes after `src` in the same sweep, or the sweep is extended to reach it. If there is no such sweep, a new sweep is appended. A floor already in the sweep is not repeated. An idle elevator gets `[src, dst]`.
-- The rule is written once, here, and **implemented twice**: in `Elevator.insert` (Simulator) and in the allocators (the Allocator may not import the Simulator, NFR-04). A test gives both the same `queue`, `src` and `dst` and checks that they produce the same queue.
-- Details such as an elevator already standing at `src` are fixed by tests in P7.
+**Stop-order rule (D7, D16): `plan_stops(position, direction, riders, waiting, blocked)`.** A pure function. The elevator keeps its riders and its waiting passengers and recomputes the stops from them after every change; no list of floors is edited. The result is the floors in order (`ElevatorState.queue`).
+- **`direction`** is the direction of motion (srs section 3). No riders and no calls: none, and the first call sets it (toward `src`; if the elevator stands at `src`, the passenger's direction). Empty cabin on the way to a pickup: toward the next stop. With riders: their direction.
+- **`position`** is the first floor where the elevator can still stop (section 5).
+- **`blocked`** is the current floor when the cabin is full or a passenger just failed to board there, else none.
+- **Pass 1**, in `direction`: the `dst` of every rider, and `src` and `dst` of the waiting passengers who go that way and whose `src` is ahead. **Pass 2**, the other direction: all waiting passengers who go that way. **Pass 3**, `direction` again: the waiting passengers whose `src` is behind.
+- A floor is not repeated inside a pass, and the same floor at the end of one pass and the start of the next is one stop. An idle elevator with one call gets `[src, dst]`.
+- **Boarding list (D17).** It is fixed when the doors are fully open: everyone waiting there who goes in the elevator's direction, including calls that arrived while the doors were opening.
+- **Turn at a stop.** Passengers leave first. If nothing is left ahead in the current direction, the direction flips at the same stop and those waiting board, with no extra door cycle.
+- **Later calls (D17).** A call at the current floor that arrives after the boarding list is fixed (boarding or closing) gets another stop there after the doors close, if it goes in the elevator's direction and the cabin is not full. With riders, or calls ahead, a passenger going the other way waits for the later pass. With neither, the direction becomes theirs and they get a new door cycle after the doors close.
+- **Behind.** A call waiting at the `blocked` floor counts as behind: the elevator leaves and comes back.
+- **Stop without opening.** The doors stay closed only if nobody leaves and nobody waits there in the elevator's direction (possible when a new call changed the plan after braking started). A planned pickup opens also when the cabin is full, and those who cannot board send a repeat (FR-17).
+- The rule is written once, here, and **implemented twice** (D14): in the Simulator and in the allocator (the Allocator may not import the Simulator, NFR-04). A test gives both the same passengers, position, direction and `blocked` and checks that they produce the same stops.
 
 ## 4. Sequences
 One request, from the call to DROPOFF. `A` is the allocator (in-process, or CMP-07 in front of the board).
@@ -83,7 +101,7 @@ sequenceDiagram
     S->>A: Request (MSG-03)
     A-->>S: Response (MSG-04)
     S->>S: check contract 13 rule 8
-    S->>E: insert(request)
+    S->>E: add(request)
     S->>L: ASSIGN at t
     E->>E: arrives at src, doors open (t + travel + door_open_s)
     S->>L: PICKUP
@@ -91,20 +109,22 @@ sequenceDiagram
     S->>L: DROPOFF
 ```
 
-**Elevator arrives full (FR-17).** Among the passengers waiting at the floor in the elevator's direction, those who board are the ones assigned first (a tie: by `request_id`), up to `max_persons`. This order is our choice (Q-1). Each one left behind gets a new request `R5-2` (then `R5-3`, and so on) sent at the moment the doors open, with the same `src` and `dst`. An elevator that is full counts as expected full (D4), so the repeat goes elsewhere when another elevator is eligible. If all are expected full, D4 still applies: repeats are possible and end as passengers leave. Ties by `request_id` use string order: our reading, to confirm (Q-6). A passenger who goes the other way does not board by D7, and is not "left behind". The first request keeps its ASSIGN row and has no PICKUP (Q-1).
+**Elevator arrives full (FR-17).** Among the passengers on the boarding list (section 3), those who board are the ones assigned first (a tie: by `request_id`), up to `max_persons`. This order is our choice (Q-1). Each one left behind gets a new request `R5-2` (then `R5-3`, and so on) sent when the doors are fully open, with the same `src` and `dst`. An elevator that is full counts as expected full (D4), so the repeat goes elsewhere when another elevator is eligible. If all are expected full, D4 still applies and the same elevator may get it: it does not open again (D17), so the passenger waits until it comes back. Time always advances between two tries. Ties by `request_id` use string order: our reading, to confirm (Q-6). A passenger who goes the other way does not board by D7, and is not "left behind". The first request keeps its ASSIGN row and has no PICKUP (Q-1).
 
 ## 5. Time and motion model
 `d` is a distance in floors; `v` and `a` come from the elevator spec (floors per second, floors per second squared; contract 7).
 
 **Travel time** (`travel_time(d, v, a)`, a pure function): if `d <= v*v/a` the elevator never reaches `v`, and `t = 2*sqrt(d/a)`; otherwise `t = d/v + v/a`. Constant acceleration is the lecturer's suggestion (key points section 4). The example in contract 12 matches it: E1 from floor 0 to 7 takes `7/0.8 + 0.8/0.3 = 11.42 s`.
 
-**When events are recorded.** PICKUP and DROPOFF are recorded when the doors have opened: arrival time + `door_open_s` (contract 12). Boarding times change only the length of the stop. Check against the example in contract 12: call at 3.10, PICKUP 5.10 (+2.0 door), one passenger boards (1.2) and doors close (2.5), travel 11.42, DROPOFF at `5.10 + 1.2 + 2.5 + 11.42 + 2.0 = 22.22`.
+**Change of target while moving.** The next stop may change only before the elevator starts to brake for the nearer of the old and the new floor. Until then both profiles are the same, so `arrival = departure_time + travel_time(new distance)`. Braking starts `sqrt(d/a)` after departure if `d <= v*v/a`, else `d/v` after it. After that the elevator is committed to the old floor.
+
+**When events are recorded.** PICKUP and DROPOFF are recorded when the doors have opened: arrival time + `door_open_s` (contract 12). Boarding times change only the length of the stop. A passenger on the boarding list called before that moment, so PICKUP is never before ASSIGN. Check against the example in contract 12: call at 3.10, PICKUP 5.10 (+2.0 door), one passenger boards (1.2) and doors close (2.5), travel 11.42, DROPOFF at `5.10 + 1.2 + 2.5 + 11.42 + 2.0 = 22.22`.
 
 **Stop time** (`stop_time`, a pure function): `door_open_s + (leaving + boarding) * boarding_time + door_close_s`.
 
 **Random boarding time (D6).** In the Simulator each passenger draws **one** value, used for boarding and for leaving (contract 7: the same time is used for leaving). It is a pure function, `boarding_time(seed, request_id, spec)` in `sim/boarding.py`: one standard normal value `z` from `random.Random(f"{seed}:{request_id}")`, then `max(min, mean + std*z)` with the `spec` of the elevator the passenger boards. So `z` depends only on the seed and the `request_id` (D6). A string seed gives the same numbers on every run (Python documentation, not verified here). `R5-2` is a new id, so it draws again. The Allocator has no randomness (C5) and uses `mean`.
 
-**Two copies of the formulas, on purpose (D14).** The Allocator keeps its own model (contract 8), so `travel_time`, `stop_time` and the stop-order rule exist in the Simulator and in the Allocator. A test runs a small scenario and checks that the allocator's estimate of the total time is close to the simulated one.
+**Two copies of the formulas, on purpose (D14).** The Allocator keeps its own model (contract 8), so `travel_time`, `stop_time` and `plan_stops` exist in the Simulator and in the Allocator. A test runs a small scenario and checks that the allocator's estimate of the total time is close to the simulated one.
 
 **Position and `floor`.** `Elevator.position(t)` is continuous; the GUI uses it. `ElevatorState.floor` is the last whole floor the elevator passed (contract 8). So the allocator estimates the position itself and does not trust `floor`.
 
@@ -112,7 +132,7 @@ sequenceDiagram
 
 **Clock (D13).** Next-event clock: a `heapq` of events (request, arrival, doors open, doors closed), ordered by time and then by sequence number. The time jumps to the next event. So `output.csv` does not depend on the speed-up or on the GUI (NFR-01). **Speed-up affects only the GUI**: it sets how fast the GUI follows virtual time. With the GUI off the run is as fast as it can be (NFR-05).
 
-**Limits.** Floors are discrete (accepted by the lecturer); doors open only at a stop; no elevator out of service (Q-2); `max_weight_kg` is not used (D4).
+**Limits.** Floors are discrete (accepted by the lecturer); doors open only at a stop; no elevator out of service (Q-2); `max_weight_kg` is not used (D4). **Known limitation:** in a lobby rush the doors may open and close several times, until the elevator is full (D17).
 
 ## 6. Errors and validation
 The schema is checked with `jsonschema` against `docs/contract/elevator-contract.schema.json`. The 8 rules of contract 13 are small functions. An error says the **file**, the **line or key**, and the **rule** (FR-01, FR-02).

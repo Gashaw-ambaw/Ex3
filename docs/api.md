@@ -10,13 +10,15 @@ How a component calls another. The messages are defined in `docs/contract/CONTRA
 | MSG-03 | `Request` | 9 | Simulator -> Allocator | At its `time_s`, never earlier (FR-07) |
 | MSG-04 | `Response` | 10 | Allocator -> Simulator | Once per Request |
 
-The Simulator fills `persons` in MSG-02 and not `load_kg` (both are optional in contract 8). The allocator must also work without `persons`: then it counts passengers from the Responses it gave.
+The Simulator fills `persons` in MSG-02 and not `load_kg` (both are optional in contract 8). The allocator must also work without `persons`: then it counts passengers from the Responses it gave. `persons` counts a passenger from their PICKUP until their DROPOFF, so it includes those still boarding and not those leaving.
+
+**`queue` in MSG-02** is the result of `plan_stops` (`edd.md` section 3). The current floor leaves the queue when the doors are fully open: everyone waiting then in the elevator's direction, including calls that arrived while the doors were opening, boards at this stop. It returns as the first item only if another stop there is planned, for a call that arrived later (while boarding or closing, D17). This is our reading of contract 8.
 
 ## 2. Order (Q-4 closed, D11)
 1. MSG-01, once.
 2. For each Request, at its time: MSG-02 for **every** elevator, in configuration order, then MSG-03, then the allocator returns MSG-04.
 3. Requests with the same time are sent in `request_id` order (contract 11). Our reading is string order, so `R10` comes before `R2`; to confirm with the lecturer (Q-6).
-4. A repeated request after a full elevator (FR-17) is sent as MSG-03 at the moment the doors open, with the same steps. The id convention (`R5-2`) is temporary and not in the contract (Q-1).
+4. A repeated request after a full elevator (FR-17) is sent as MSG-03 at the moment the doors are fully open, with the same steps. The id convention (`R5-2`) is temporary and not in the contract (Q-1).
 
 Why: the order depends only on virtual time, so it is the same on every run (NFR-01) and does not depend on real time. NFR-02 measures only the allocator's computing time.
 

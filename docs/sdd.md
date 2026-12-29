@@ -30,7 +30,7 @@ The Simulator talks to one Allocator interface. Behind it is either CMP-04 on th
 | CMP-04 | Allocator | Gets `SimulationConfig` once, then Requests and ElevatorState; returns a Response. Nearest first, then one smarter method. Keeps its own model of each elevator and corrects it from each ElevatorState | Import the Simulator; use randomness; read or write files | FR-10, FR-11, NFR-02, NFR-04 |
 | CMP-05 | Metrics | Reads `output.csv` and computes the sum of total times, mean wait, mean ride, mean and maximum total time and maximum wait. A repeated request is grouped with the first one (Q-1). Works on any valid `output.csv` | Run a simulation | FR-13 |
 | CMP-06 | GUI | Draws the floors and the elevators from the Simulator's snapshot as time runs (D10) | Change the run; start or stop it | FR-14 |
-| CMP-07 | Link | Looks like an Allocator to the Simulator; turns each message into JSON (contract), sends it to the ESP32 and returns the Response | Choose an elevator. Best effort (D1) | FR-15 |
+| CMP-07 | Link | Looks like an Allocator to the Simulator; turns each message into JSON (contract), sends it to the ESP32 and returns the Response | Choose an elevator. A minimal version is a goal (D1) | FR-15 |
 
 Writing `output.csv` is part of CMP-03: only the Simulator knows what happened.
 
@@ -64,6 +64,7 @@ A test sends every message through JSON and back, and checks it against the sche
 All components run on Windows and macOS (NFR-03). The language on the board (MicroPython or C++) and the link (BLE, WiFi or USB) wait for the lecturer's guidance (D1, `srs.md` Q-5). CMP-04 therefore uses no outside libraries and only the contract messages. **Risk:** if the board needs C++, CMP-04 is rewritten and only the messages stay.
 
 ## 6. Design decisions
-- D1: ESP32 is best effort. D3, D4: objective and capacity. D6: boarding time depends only on the seed and `request_id`. D7: stop order.
+- D1: a minimal ESP32 version is a goal. D3, D4: objective and capacity. D6: boarding time depends only on the seed and `request_id`. D7: stop order.
 - D8: seven components. D9: the border between Simulator and Allocator. D10: the GUI watches the live run.
 - D11: when ElevatorState is sent. D12: the Allocator interface. D13: next-event clock. D14: two copies of the motion formulas.
+- D16: the stop order is recomputed from the passengers. D17: boarding is fixed when the doors are fully open. D18: the allocator's own model.

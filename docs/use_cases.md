@@ -9,7 +9,7 @@ How users and components interact with the system. One goal each. Status: DRAFT 
 | Request generator | Writes `requests.csv` from a configuration, a pattern and a seed |
 | Simulator | Runs virtual time, moves the elevators, sends Requests, writes the output |
 | Allocator | Answers each Request with a Response (an elevator id) |
-| ESP32 device | Runs the allocator on the board (best effort, D1) |
+| ESP32 device | Runs the allocator on the board (a minimal version is a goal, D1) |
 
 A passenger is not an actor. Passengers are rows in `requests.csv` and `output.csv`.
 
@@ -22,7 +22,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 | UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
 | UC-05 | Watch a run in the GUI | Simulator user | list only | FR-14 |
 | UC-06 | Compare two allocators | Simulator user | list only: run UC-01 twice with the same configuration, requests and seed, once per allocator, and compare the sums of total times (D6 makes it fair) | FR-10, FR-11, FR-13 |
-| UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with the allocator on the board. Best effort (D1); detail after the lecturer's guidance | FR-15 |
+| UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with the allocator on the board. A minimal version is a goal (D1); detail after the lecturer's guidance | FR-15 |
 
 ## Use case details
 **UC-05, short:** the user opens the GUI in UC-01 step 1. It shows the floors and each elevator at its current floor, and updates as virtual time runs (FR-14). Without the GUI the run is the same and only the files are written.
@@ -41,6 +41,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 - 2a. Input is invalid: UC-03; the run does not start.
 - 4a. The allocator's Response is invalid: the run stops with an error (FR-08).
 - 5a. An elevator arrives full: the passenger does not board, and the simulator sends a new request with a new `request_id` (FR-17). How the first request is counted: Q-1 (temporary convention in `srs.md`: ids `R5`, `R5-2`).
+- 5b. A passenger calls while the elevator is at `src` and travels its way: before the doors are fully open they board at this stop; later, the doors open again after closing, unless the cabin is full (FR-16, D17).
 
 **Result:** `output.csv` with one row per passenger per event (D5) and the summary. The same inputs, seed and allocator give the same file (NFR-01).
 

@@ -30,6 +30,7 @@ As in `sow.md` section 3. Not repeated here.
 - **Total time** `T`: `DROPOFF - ASSIGN`. **Wait**: `PICKUP - ASSIGN`.
 - **Stop**: one moment when an elevator opens its doors at a floor. It is derived from the output rows with the same `elevator_id`, `floor` and `time_s`.
 - **Virtual time**: simulated seconds from `t = 0`. The speed-up factor sets how fast it runs.
+- **Direction** of an elevator: the direction it moves (up, down, or none when it has no passengers and no calls), not the direction of the passenger it goes to. An empty cabin on the way to a pickup moves toward its next stop; with passengers inside, it is their direction. A floor is *ahead* only if the elevator can still stop there.
 - **Seed**: integer that fixes all random values of a run.
 - **Allocator**: the component that answers a Request with a Response. **Simulator**: everything else, including the random draws.
 - **ElevatorState**: report of one elevator to the allocator (contract 8).
@@ -52,9 +53,9 @@ As in `sow.md` section 3. Not repeated here.
 | FR-12 | Write `output.csv`: one row per passenger per event | A10, contract 12 |
 | FR-13 | Report, computed from `output.csv`: the sum of total times (the objective), mean wait, mean ride, mean and maximum total time, maximum wait. A repeated request is grouped with the first one (Q-1) | contract 12 |
 | FR-14 | Show a 2D side view of the building in a GUI: the floors and the elevators, updated as time runs. The simulator also runs without it | A8, lecturer said |
-| FR-15 | Run the allocator on an ESP32 connected by BLE or WiFi. Best effort, after the lecturer's guidance | A11, SOW 2 |
-| FR-16 | An elevator serves the stops ahead in its direction before it turns back. On the way it picks up only passengers who travel in that direction | D7 |
-| FR-17 | If an elevator arrives full, the passenger does not board and the simulator sends a new request with a new `request_id` | contract 9 |
+| FR-15 | Run the allocator on an ESP32 connected by BLE or WiFi. A minimal version is a goal, after the lecturer's guidance (D1) | A11, SOW 2 |
+| FR-16 | An elevator serves the stops ahead in its direction before it turns back. On the way it picks up only passengers who travel in that direction. Such a passenger who calls while the elevator is at `src` boards at this stop if the doors are not yet fully open; after that (boarding or closing), the doors open again once they have closed, if the cabin is not full | D7, D17 |
+| FR-17 | If an elevator arrives full, the passenger does not board and the simulator sends a new request with a new `request_id`. A full elevator does not open its doors again for a call at its floor; that passenger stays assigned to it | contract 9, D17 |
 
 ## 5. Non-functional requirements
 | ID | Requirement | Source |
@@ -70,12 +71,13 @@ The class contract in `docs/contract/` is fixed: no extra keys, and it is not ed
 
 ## 7. Open questions
 Questions not decided yet. Settled decisions go to `decisions.md`.
-- **Q-1** An elevator that arrives full anyway: contract 9 says the passenger sends a new request. How is the first request counted in the objective? It has ASSIGN but no PICKUP or DROPOFF. The contract and the lectures do not say. **Temporary convention (`edd.md` section 2), to propose to the lecturer:** the repeated request gets the first id plus a suffix (`R5`, `R5-2`); Metrics groups by the first id and counts from the first ASSIGN to the last DROPOFF. The repeated request is sent at the moment the doors open. When the elevator is full, who boards first (by ASSIGN order, then `request_id`) is our choice; the contract and the lectures do not say. Also, `persons` in `ElevatorState` is optional: without it the allocator counts passengers from its own assignments.
+- **Q-1** An elevator that arrives full anyway: contract 9 says the passenger sends a new request. How is the first request counted in the objective? It has ASSIGN but no PICKUP or DROPOFF. The contract and the lectures do not say. **Temporary convention (`edd.md` section 2), to propose to the lecturer:** the repeated request gets the first id plus a suffix (`R5`, `R5-2`); Metrics groups by the first id and counts from the first ASSIGN to the last DROPOFF. The repeated request is sent at the moment the doors open. When the elevator is full, who boards first (by ASSIGN order, then `request_id`) is our choice; the contract and the lectures do not say. Also, `persons` in `ElevatorState` is optional: without it the allocator counts passengers from its own assignments. Also our choice, to confirm: a passenger who calls while a full elevator already stands at the floor sends no new request, because the elevator has not *arrived* full for them (D17).
 - **Q-2** Out of service elevators: the SOW leaves them out of scope, but the lecturer said the state could be a dynamic parameter and that the algorithm should not allocate to a faulty elevator. `ElevatorState` has no such field, so supporting it needs a contract change (a proposal to the lecturer). To ask the lecturer.
 - **Q-3** A soft cap on the wait in the smarter allocator, to avoid starvation. The lecturer allows other objectives if they are defined formally. Decide in P8, if the maximum wait is high.
 - **Q-4** (closed in P5) When is `ElevatorState` sent? Before each Request, for every elevator (`api.md` section 2, D11). NFR-02 then measures computing time only.
-- **Q-5** The language and the link of the allocator on the ESP32 (MicroPython or C++; BLE, WiFi or USB). NFR-04 says the allocator moves unchanged, which holds only if the board runs the same language. Decide after the lecturer's guidance (D1). Assumption, **not verified**: MicroPython on the board, with CMP-04 in plain Python and no outside libraries (`edd.md`).
+- **Q-5** The language and the link of the allocator on the ESP32 (MicroPython or C++; BLE, WiFi or USB). NFR-04 says the allocator moves unchanged, which holds only if the board runs the same language. Decide after the lecturer's guidance (D1). Assumption, **not verified**: MicroPython on the board, with CMP-04 in plain Python and no outside libraries (`edd.md`). **Checked 29/12:** `dataclasses` and `typing` are not in the MicroPython library list (`tools_report.md`), and `model` uses `dataclasses`. The allocator's own model is written without them; `model` is looked at after the guidance.
 - **Q-6** Contract 11 sorts requests with equal times "by `request_id`" without saying how. Our reading is string order (`R10` before `R2`). To confirm with the lecturer.
+- **Q-7** When is the ESP32 guidance given, and what is the minimum for assignment item 11? Our assumption: the board receives a Request and returns a Response over BLE or WiFi (`sow.md` A11). If another board is handed out, when? To ask the lecturer.
 
 ## 8. Traceability
 Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are in `std.md`.
@@ -84,11 +86,11 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 |---|---|---|---|
 | FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13 |
 | FR-03 | UC-04 | CMP-01 | TC-35 |
-| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37 |
+| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45 |
 | FR-13 | UC-01, UC-06 | CMP-05 | TC-24, TC-25 |
 | FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
-| FR-10 | UC-02, UC-06 | CMP-04 | TC-21 |
-| FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34 |
+| FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |
+| FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34, TC-46 |
 | FR-14 | UC-05 | CMP-06 | TC-38 to TC-41 |
 | FR-15 | UC-07 | CMP-07, CMP-04 | TC-43 (BLOCKED, D1) |
 | NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | TC-31 to TC-33 |
