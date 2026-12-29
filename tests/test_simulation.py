@@ -1,8 +1,11 @@
 # Scenario tests of the event loop: the hand-computed examples, message order, bad answers and edge cases.
 import copy
 import csv
+import os
 import random
 import re
+import subprocess
+import sys
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -391,3 +394,15 @@ def test_longest_allocate_time(monkeypatch):
     simulation = Simulation(config_with(0), NearestAllocator())
     simulation.run([Request("R1", 0, 0, 5), Request("R2", 1, 3, 4)])
     assert simulation.max_allocate_s == 0.5
+
+
+def test_no_gui_import(tmp_path):
+    """TC-38: without --gui, tkinter is not imported. A new process, because other tests do import it."""
+    code = (
+        "import sys; from elevator_sim.__main__ import main; main(sys.argv[1:]); "
+        "sys.exit('tkinter was imported' if 'tkinter' in sys.modules else 0)"
+    )
+    args = ["--config", str(EXAMPLE), "--requests", str(SAMPLE), "--out", str(tmp_path / "output.csv")]
+    env = os.environ | {"PYTHONPATH": str(ROOT / "src")}
+    done = subprocess.run([sys.executable, "-c", code, *args], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr

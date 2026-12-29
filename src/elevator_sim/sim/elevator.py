@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from ..model.elevator import ElevatorSpec, ElevatorState
 from .motion import distance_after, first_stop_floor, is_braking, last_whole_floor, min_stop_distance
 from .motion import stop_time, travel_time
+from .snapshot import ElevatorSnapshot
 from .stop_order import plan_stops
 
 IDLE, MOVING, OPENING, OPEN = "idle", "moving", "opening", "open"  # OPEN: boarding, then closing
@@ -74,6 +75,12 @@ class Elevator:
         """The report for the allocator (contract 8)."""
         floor = last_whole_floor(self.position(t), self.direction) if self.phase == MOVING else self._floor
         return ElevatorState(self.spec.id, t, floor, self.queue, persons=len(self.riders))
+
+    def snapshot(self, t: float) -> ElevatorSnapshot:
+        """What the GUI shows (D10)."""
+        doors = self.phase if self.phase in (OPENING, OPEN) else "closed"
+        waiting = tuple(p.src for p in self.waiting)
+        return ElevatorSnapshot(self.spec.id, self.position(t), doors, len(self.riders), self.queue, waiting)
 
     def _limits(self) -> tuple[float, float]:
         return self.spec.max_speed_floors_per_s, self.spec.acceleration_floors_per_s2

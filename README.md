@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). Later the algorithm also runs on an ESP32.
 
-**Status: design phase done (SRS to STD written); P7 steps 1a to 5 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest or the Insertion allocator (`--allocator`), and a full elevator leaves passengers behind who call again. Insertion chooses the elevator where the sum of total times grows the least (`docs/results.md` compares the two). The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). Next is step 6 (the GUI). There are 378 tests.**
+**Status: design phase done (SRS to STD written); P7 steps 1a to 6 done: the simulator runs from `requests.csv` to `output.csv` with the Nearest or the Insertion allocator (`--allocator`), and a full elevator leaves passengers behind who call again. Insertion chooses the elevator where the sum of total times grows the least (`docs/results.md` compares the two). The allocator keeps its own model of each elevator and skips one that is expected to be full. A generator writes random request files. Each run ends with a summary (total time, wait, ride, retries). `--gui` shows the run in a window. Next is step 7 (code review). There are 407 tests.**
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -49,6 +49,21 @@ The run prints a summary. To summarize a run that is already on the disk:
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.metrics --output out/output.csv --requests data/requests_sample.csv
 ```
+
+## Watch a run
+Add `--gui` to see the building from the side: the elevators, their doors, the number of passengers, the next stops and who waits on each floor. `--speed` is 1 (real time) to 1000, default 10. Space pauses, Up and Down double or halve the speed. The result does not depend on the window, also if you close it early.
+
+![The same 100 evening requests at the same moment, with Nearest and with Insertion](docs/images/gui_nearest_insertion.png)
+
+**Demo:** the same requests with the two allocators, side by side. Generate the requests, then run each of the last two commands in its own terminal (set `PYTHONPATH` as above in both):
+
+```powershell
+.\.venv\Scripts\python -m elevator_sim.formats.generator --config config/example.config.json --pattern evening --count 100 --out out/evening100.csv
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator nearest --gui --speed 5 --out out/demo_nearest.csv
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator insertion --gui --speed 5 --out out/demo_insertion.csv
+```
+
+Start at x5 to see the doors, then press Up in each window. The run is about 1800 virtual seconds: 6 minutes at x5, 45 seconds at x40. Close each window to print its summary.
 
 ## Compare allocators
 Runs every seed, pattern and allocator, and writes one table to `out/compare/table.csv`. With `PYTHONPATH` set as above:

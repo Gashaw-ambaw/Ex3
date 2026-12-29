@@ -7,3 +7,5 @@ dependencies = ["pytest", "jsonschema"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+# On Windows, the default capture (fd) makes tkinter fail at random to read its own files.
+addopts = "--capture=sys"

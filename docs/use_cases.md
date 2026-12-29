@@ -25,7 +25,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 | UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with the allocator on the board. A minimal version is a goal (D1); detail after the lecturer's guidance | FR-15 |
 
 ## Use case details
-**UC-05, short:** the user opens the GUI in UC-01 step 1. It shows the floors and each elevator at its current floor, and updates as virtual time runs (FR-14). Without the GUI the run is the same and only the files are written.
+**UC-05, short:** the user opens the GUI in UC-01 step 1. It shows the floors and each elevator at its current floor, and updates as virtual time runs (FR-14). Space pauses and continues the view; Up and Down double or halve its speed (1 to 1000, NFR-05). When the run is finished the window stays open; when the user closes it, UC-01 step 6 follows. Closing it earlier does not cancel the run: the rest runs without a view. Without the GUI the run is the same and only the files are written.
 
 
 ### UC-01 Run a simulation

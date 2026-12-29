@@ -13,7 +13,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-03 Simulator | `sim/` | Also writes `output.csv` (`formats/output.py`); `sim/boarding.py` (new) has `boarding_time` |
 | CMP-04 Allocator | `allocation/` | Imports only `model` |
 | CMP-05 Metrics | `metrics.py` | Reads `output.csv` and `requests.csv` |
-| CMP-06 GUI | `gui/` | |
+| CMP-06 GUI | `gui/` | `window.py` draws and is the only file that imports `tkinter`; `pace.py` has the speed and the pause |
 | CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
 
 ## 2. Class diagrams
@@ -24,16 +24,18 @@ classDiagram
     class Request { +request_id +time_s +src +dst }
     class Response { +request_id +elevator_id }
     class ElevatorState { +elevator_id +time_s +floor +queue +persons +load_kg }
-    class Simulation { +run(requests) EventLog +snapshot() Snapshot }
-    class Elevator { +spec +riders +waiting +direction +queue +next_event_s +add(passenger, t) +step(t) +position(t) +state(t) ElevatorState }
+    class Simulation { +time_s +run(requests) EventLog +start(requests) +advance(until) bool +snapshot() Snapshot }
+    class Elevator { +spec +riders +waiting +direction +queue +next_event_s +add(passenger, t) +step(t) +position(t) +state(t) ElevatorState +snapshot(t) ElevatorSnapshot }
     class Passenger { +request_id +src +dst +boarding_s }
     class EventLog { +add(event, request, elevator, floor, t) +write_csv(path) }
     class Snapshot { +time_s +elevators }
+    class ElevatorSnapshot { +elevator_id +floor +doors +persons +queue +waiting }
     class NearestAllocator { +init(config) +allocate(request, states) Response }
     class InsertionAllocator { +init(config) +allocate(request, states) Response }
     Simulation --> Elevator
     Simulation --> EventLog
     Simulation ..> Snapshot
+    Snapshot --> ElevatorSnapshot
     Elevator --> ElevatorSpec
     Elevator --> Passenger
     Simulation ..> NearestAllocator : any allocator
@@ -43,7 +45,7 @@ classDiagram
 
 - **`model`** (frozen data classes, no logic): `ElevatorSpec`, `Building` (with its optional metadata, e.g. `lobby_floor`), `SimulationConfig`, `Request`, `Response`, `ElevatorState`. `Person` and `Floor` are not classes (lecturer, key points section 3).
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. It has no clock: the loop calls `step` at `next_event_s`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
-- **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state, passengers and queue. It is read by the GUI (D10) and is not a contract message.
+- **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state (`closed`, `opening`, or `open` until they are closed again), passengers, queue, and the floors of the passengers who wait for it. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
 - **Functions, not classes**: `load_config`, `load_requests`, `generate_requests`, `summarize(output_csv, requests_csv)`, `format_summary`, `original_id`, `travel_time`, `stop_time`, `boarding_time`, `plan_stops`.
 - **Metrics under Q-1 (temporary).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. **Not in the contract:** it is a proposal to the lecturer (Q-1). An `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
@@ -146,6 +148,8 @@ sequenceDiagram
 
 **Clock (D13).** Next-event clock. Each elevator knows its own next event (arrival, doors open or doors closed), and the loop takes the earliest of these and the next request. There is no event list, so a change of target leaves no old event to remove. At equal times the request goes first (a passenger who calls as the doors become fully open boards), then the elevators in configuration order. The time jumps to the next event. So `output.csv` does not depend on the speed-up or on the GUI (NFR-01). **Speed-up affects only the GUI**: it sets how fast the GUI follows virtual time. With the GUI off the run is as fast as it can be (NFR-05).
 
+**Following the run (D22).** `run` is `start` and then `advance` with no limit. The window calls `advance(until)` about 30 times per second: it does every event up to `until`, and the snapshot is at `until`, not at the last event, so the movement is smooth. `until` grows by the real time of the frame times the speed. A frame counts at most 0.1 s of real time, so a frozen or dragged window does not jump.
+
 **Limits.** Floors are discrete (accepted by the lecturer); doors open only at a stop; no elevator out of service (Q-2); `max_weight_kg` is not enforced, because a Request has no weight (contract 9, D4). **Known limitation:** in a lobby rush the doors may open and close several times, until the elevator is full (D17).
 
 ## 6. Errors and validation
@@ -166,7 +170,7 @@ Invalid input stops the run or the generation before it starts (UC-03). A failed
 
 ## 7. Configuration
 The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments (proposal, final names in P7):
-- Run: `--config`, `--requests`, `--allocator` (`nearest` or `insertion`), `--speed`, `--gui`, `--out`.
+- Run: `--config`, `--requests`, `--allocator` (`nearest` or `insertion`), `--speed`, `--gui`, `--out`. `--speed` is 1 to 1000, default 10, and has an effect only with `--gui`.
 - Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`, `day`), `--count`, `--out`. A separate command: `python -m elevator_sim.formats.generator`. The seed comes from the configuration.
 - Summary of a run that is already on the disk: `python -m elevator_sim.metrics`, with `--output` and `--requests`.
 

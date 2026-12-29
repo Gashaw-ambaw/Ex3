@@ -1,6 +1,7 @@
 """Simulator: virtual clock and event loop. It jumps from one event to the next (D13)."""
 from __future__ import annotations
 
+import math
 from collections import deque
 from time import perf_counter
 
@@ -9,6 +10,7 @@ from ..model.building import SimulationConfig
 from ..model.request import Request, Response
 from .boarding import boarding_time
 from .elevator import Elevator, Passenger
+from .snapshot import Snapshot
 
 
 def check_response_floors(config: SimulationConfig, request: Request, response: Response) -> None:
@@ -35,30 +37,58 @@ class Simulation:
         self.allocator = allocator  # any object with init and allocate (D12)
         self.elevators: list[Elevator] = []
         self.log = EventLog()
+        self.time_s = 0.0  # virtual time
         self.max_allocate_s = 0.0  # the longest `allocate` call, in real seconds (NFR-02)
+        self._pending: deque[Request] = deque()
         self._input_ids: set[str] = set()
         self._used_ids: set[str] = set()
 
     def run(self, requests: list[Request]) -> EventLog:
         """Run all requests from time 0 until every elevator is idle, and return the event rows."""
+        self.start(requests)
+        self.advance(math.inf)
+        return self.log
+
+    def start(self, requests: list[Request]) -> None:
+        """Set everything to time 0 and send the configuration to the allocator. No event happens yet."""
         self.elevators = [Elevator(spec) for spec in self.config.elevators]
         self.log = EventLog()
+        self.time_s = 0.0
         self.max_allocate_s = 0.0
         self._input_ids = {request.request_id for request in requests}
         self._used_ids = set(self._input_ids)
         self.allocator.init(self.config)
-        pending = deque(sorted(requests, key=lambda r: (r.time_s, r.request_id)))
+        self._pending = deque(sorted(requests, key=lambda r: (r.time_s, r.request_id)))
+
+    def advance(self, until: float) -> bool:
+        """Do every event up to and including time `until`. Return True when the run is finished.
+
+        Then the clock shows `until`, so a snapshot between two events is exact. At the end of the run
+        the clock stays at the last event.
+        """
         while True:
             # The earliest elevator event. On a tie, min keeps the first in configuration order.
             active = [e for e in self.elevators if e.next_event_s is not None]
             elevator = min(active, key=lambda e: e.next_event_s, default=None)
             # On a tie a request goes first, so a passenger who calls as the doors finish opening boards.
-            if pending and (elevator is None or pending[0].time_s <= elevator.next_event_s):
-                self._assign(pending.popleft())
-            elif elevator is not None:
-                self._step(elevator)
+            request_first = self._pending and (
+                elevator is None or self._pending[0].time_s <= elevator.next_event_s
+            )
+            if not request_first and elevator is None:
+                return True
+            event_s = self._pending[0].time_s if request_first else elevator.next_event_s
+            if event_s > until:
+                self.time_s = until
+                return False
+            self.time_s = event_s
+            if request_first:
+                self._assign(self._pending.popleft())
             else:
-                return self.log
+                self._step(elevator)
+
+    def snapshot(self) -> Snapshot:
+        """The state at the current virtual time, for the GUI (D10). It changes nothing."""
+        return Snapshot(self.time_s, tuple(elevator.snapshot(self.time_s) for elevator in self.elevators))
 
     def _assign(self, request: Request) -> None:
         """Send the states and the request to the allocator, check the answer and add the passenger."""

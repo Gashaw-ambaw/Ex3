@@ -45,3 +45,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: their delay is counted without an invented penalty.
 - D21. Insertion is the smarter allocator (FR-11); Nearest stays as the baseline.
   Why: a smaller sum of total times in 147 of 150 measured runs.
+- D22. The window asks the Simulator to advance to the time it shows; a run without the GUI is the same loop with no limit.
+  Why: one loop for both, so the GUI cannot change `output.csv` (NFR-01).

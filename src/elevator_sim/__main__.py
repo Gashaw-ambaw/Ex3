@@ -2,15 +2,34 @@
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 
 from .allocation.insertion import InsertionAllocator
 from .allocation.nearest import NearestAllocator
 from .formats.config_loader import load_config, load_requests
+from .gui.pace import MAX_SPEED, MIN_SPEED
 from .metrics import format_summary, summarize
 from .sim.engine import Simulation
 
 ALLOCATORS = {"nearest": NearestAllocator, "insertion": InsertionAllocator}
+
+
+def _speed(text: str) -> float:
+    """The value of --speed, checked against its range (NFR-05)."""
+    speed = float(text)
+    if not MIN_SPEED <= speed <= MAX_SPEED:
+        raise argparse.ArgumentTypeError(f"must be from {MIN_SPEED} to {MAX_SPEED}")
+    return speed
+
+
+def _show(simulation: Simulation, speed: float, title: str) -> None:
+    """Open the window. tkinter is imported only here, so a run without --gui does not need it (FR-14)."""
+    try:
+        from .gui.window import show
+    except ImportError as error:
+        raise OSError(f"--gui needs tkinter: {error}") from None
+    show(simulation, speed, title)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -20,12 +39,18 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--requests", type=Path, required=True, help="requests file (CSV)")
     parser.add_argument("--allocator", choices=ALLOCATORS, default="nearest")
     parser.add_argument("--out", type=Path, default=Path("out/output.csv"), help="default: out/output.csv")
+    parser.add_argument("--gui", action="store_true", help="show the run in a window")
+    parser.add_argument("--speed", type=_speed, default=10, help="speed of the window, 1 to 1000 (default: 10)")
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
         requests = load_requests(args.requests, config)
         simulation = Simulation(config, ALLOCATORS[args.allocator]())
-        log = simulation.run(requests)
+        simulation.start(requests)
+        if args.gui:
+            _show(simulation, args.speed, args.allocator)
+        simulation.advance(math.inf)  # without a window: the whole run; after it: what is left
+        log = simulation.log
         log.write_csv(args.out)
         summary = summarize(args.out, args.requests)
     except (ValueError, OSError) as error:
