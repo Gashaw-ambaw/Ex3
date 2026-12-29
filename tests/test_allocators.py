@@ -112,6 +112,19 @@ def test_empty_queue(t, floor, phase, next_event_s):
     assert model.next_event_s == 102.0
 
 
+def test_riders_for_both_directions_both_leave():
+    """A wrong guess: nobody real rides away from their floor. The model must not pass both floors forever."""
+    model = model_at(5)
+    model.riders = [Request("R1", 0.0, 3, 9), Request("R2", 0.0, 7, 0)]
+    model.direction = 1
+    model.update(0.0, report(0.0, 5, (9, 0)))
+    model._plan(0.0)
+    left = []
+    for _ in range(6):  # two trips, of 3 events each
+        left += ids(model.step()[0])
+    assert (sorted(left), model.next_event_s) == (["R1", "R2"], None)
+
+
 @pytest.mark.parametrize("early", [pytest.param(0.0, id="same time"), pytest.param(1e-12, id="float error")])
 def test_doors_that_open_at_once(early):
     """With door_open_s = 0 the doors open at the moment of arrival. The report proves it, so the stop is not lost."""
