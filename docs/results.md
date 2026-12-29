@@ -70,6 +70,61 @@ Why, from the trace of the run:
 - **Nearest hardly uses E2:** 12 of these 39 could have used E2, which stopped only 3 times during the wait. This is what to compare with Insertion.
 - Nobody passed R238 at floor 2 itself.
 
+**Nearest and Insertion** (MEASURED 29/12/2026, P7 step 5). Made with `python -m elevator_sim.compare`, 10 seeds: 42 and 1 to 9, chosen before the runs. Both methods get the same requests. Each value is the mean of 10 runs, except "Better" (runs with a smaller sum) and "Retries" (all 10 runs together).
+
+"Places" is `max_persons` of E1/E2: 13/20 is `config/example.config.json`, 4/4 is a copy of it with only this change, so that elevators are often full.
+
+| Pattern | Requests | Places | Mean total, Nearest (s) | Mean total, Insertion (s) | Better | Longest wait, Nearest (s) | Longest wait, Insertion (s) | Retries, Nearest | Retries, Insertion |
+|---|---|---|---|---|---|---|---|---|---|
+| `morning` | 100 | 13/20 | 123.55 | 67.58 | 10 of 10 | 250.79 | 122.45 | 41 | 0 |
+| `lunch` | 100 | 13/20 | 110.85 | 76.21 | 10 of 10 | 265.69 | 186.76 | 1 | 0 |
+| `evening` | 100 | 13/20 | 163.78 | 76.86 | 10 of 10 | 552.22 | 171.47 | 138 | 3 |
+| `day` | 300 | 13/20 | 126.49 | 72.20 | 10 of 10 | 538.33 | 185.70 | 138 | 0 |
+| `morning` | 100 | 4/4 | 126.12 | 96.65 | 10 of 10 | 471.65 | 308.46 | 536 | 319 |
+| `lunch` | 100 | 4/4 | 153.88 | 89.70 | 10 of 10 | 769.59 | 399.47 | 333 | 90 |
+| `evening` | 100 | 4/4 | 422.59 | 139.38 | 10 of 10 | 1590.59 | 730.79 | 2259 | 542 |
+| `day` | 300 | 4/4 | 223.56 | 111.32 | 10 of 10 | 1487.25 | 765.10 | 2869 | 1015 |
+| `morning` | 300 | 13/20 | 377.77 | 316.98 | 10 of 10 | 1727.84 | 1562.89 | 3579 | 2868 |
+| `lunch` | 300 | 13/20 | 420.43 | 274.35 | 10 of 10 | 1782.00 | 1287.21 | 2105 | 1037 |
+| `evening` | 300 | 13/20 | 651.41 | 370.01 | 10 of 10 | 2287.63 | 1709.28 | 7062 | 3599 |
+| `morning` | 20 | 13/20 | 44.54 | 37.52 | 10 of 10 | 57.91 | 43.29 | 0 | 0 |
+| `lunch` | 20 | 13/20 | 39.23 | 33.63 | 8 of 10 | 54.64 | 40.24 | 0 | 0 |
+| `evening` | 20 | 13/20 | 47.70 | 39.34 | 9 of 10 | 76.28 | 48.34 | 0 | 0 |
+| `day` | 20 | 13/20 | 37.55 | 33.46 | 10 of 10 | 36.24 | 30.85 | 0 | 0 |
+
+- **Sample file:** the sum goes from 288.11 to 252.67 s, and the maximum wait from 70.41 to 54.72 s.
+- **Example "R238":** the wait goes from 821.32 to 163.71 s, with no repeat request. E2 serves 111 of the 300 passengers instead of 35.
+
+**The trade-off: a smaller total, but not for everyone.** Insertion minimizes the sum of total times (D3), so it may delay one passenger to save more time for the others. The same passenger in the same run, compared with Nearest:
+
+| Runs | Passengers who arrive later with Insertion | Worst case |
+|---|---|---|
+| 100 requests, 13/20 places (`morning`, `lunch`, `evening`) | 17% to 27% | 183.05 s later (`lunch`, seed 7, R60) |
+| `day`, 300 requests, 13/20 places | 22% | 176.18 s later (seed 8, R44) |
+| 4/4 places, all four patterns | 15% to 26% | 1264.88 s later (`evening`, seed 3, R16) |
+| 300 requests in 30 minutes, 13/20 places | 21% to 38% | 1741.09 s later (`evening`, seed 8, R38) |
+| 20 requests, 13/20 places | 6% to 13% | 75.46 s later (`morning`, seed 4, R19) |
+
+The worst case of all runs is 1741.09 s, under heavy load. The other passengers arrive earlier or at the same time.
+
+**Where Insertion is worse:**
+- One run of 150 has a larger sum: `lunch`, 20 requests, seed 5 (7.35 s more, 1.1%). In two runs the sum is the same.
+- Two runs have a longer maximum wait, both with 20 requests: `morning` seed 4 (25.71 s more) and `day` seed 5 (4.58 s more).
+- In the sample file the mean ride is a little longer (25.98 instead of 25.39 s), and R3 arrives 7.74 s later.
+- Under heavy load the longest waits stay very long with both methods. A soft cap is decided in P8 (D3).
+
+**Experiment: Insertion without the "expected full" filter (D4).** A temporary script, not in the repository, on the same requests. The filter changes something only when elevators are often full.
+
+| Pattern | Requests | Places | Mean total with the filter (s) | Without (s) | Without is better / worse / same (runs) |
+|---|---|---|---|---|---|
+| `morning` | 100 | 4/4 | 96.65 | 94.67 | 3 / 0 / 7 |
+| `lunch` | 100 | 4/4 | 89.70 | 89.35 | 2 / 0 / 8 |
+| `evening` | 100 | 4/4 | 139.38 | 136.32 | 2 / 1 / 7 |
+| `day` | 300 | 4/4 | 111.32 | 108.95 | 6 / 0 / 4 |
+| `evening` | 300 | 13/20 | 370.01 | 364.99 | 5 / 0 / 5 |
+
+In the other ten rows of the first table the results are the same in every run. The filter stays (D4).
+
 ## Conclusions
 What worked, what did not, what is left.
 
