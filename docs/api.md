@@ -34,6 +34,10 @@ Any object with these two methods is an allocator (no base class). `NearestAlloc
 - ESP32: the Link turns the same calls into JSON and sends them over BLE, WiFi or USB. Open until the lecturer's guidance (Q-5, D1).
 - With the Link, virtual time waits until the Response arrives, so a slow link does not change the results (the lecturer proposed one process and a simple queue, key points section 5).
 
+**One run at a time on the board.** The first connection that asks (`ping`) owns the board, over USB or WiFi. Another connection gets `busy`, and its program stops at once with "the board is busy with another run"; the first run is not affected. The board is free again after `bye` (the end of a run), when the WiFi connection drops, or when the board loses the network. Over WiFi the PC sends an empty line every 5 s, also while a run is paused in the window, so a paused run keeps the board; after 15 s of silence the PC is gone and the board is free. Limit: the board cannot see that a USB program was killed by force; a new USB run takes over, but WiFi gets `busy` until then or until a reset.
+
+Why: the allocator remembers its earlier choices, so two runs at the same time would mix.
+
 ## 5. Timing
 - NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the maximum next to the Metrics summary. Metrics reads `output.csv` and `requests.csv`, which have no computing times. It is not enforced on a PC.
 - With the Link, the measured time includes the link; this is compared to NFR-02 after the guidance.
