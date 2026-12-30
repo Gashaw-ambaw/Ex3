@@ -49,7 +49,7 @@ def test_build(tmp_path):
     folder = tmp_path / "board"
     load_install().build(folder)
     allocation = ["__init__.py", "candidates.py", "elevator_model.py", "insertion.py"]
-    expected = ["__future__.py", "main.py", "server.py", "elevator_sim/__init__.py"]
+    expected = ["__future__.py", "main.py", "server.py", "wifi.py", "elevator_sim/__init__.py"]
     expected += [f"elevator_sim/allocation/{name}" for name in allocation]
     expected += [f"elevator_sim/model/{name}" for name in ("__init__.py", "building.py", "elevator.py", "request.py")]
     assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == sorted(expected)
