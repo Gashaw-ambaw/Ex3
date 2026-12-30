@@ -4,9 +4,9 @@ A building has several elevators. Passengers enter their destination floor befor
 For each call, an online allocation algorithm picks one elevator at once, without knowledge of future calls.
 The goal is to minimize the total time of all requests (from the call until the doors open at the destination).
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
-(`docs/contract/CONTRACT.md`). Running the same algorithm on an ESP32 board is planned next; it is not built yet.
+(`docs/contract/CONTRACT.md`). The same algorithm also runs on an ESP32 board, connected over WiFi, with USB as a backup.
 
-**Status:** the PC part works: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 441 tests. **Next:** the ESP32 part (assignment item 11), which waits for the lecturer's guidance, and the conclusions in `docs/results.md`.
+**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 530 tests. **Next:** the conclusions in `docs/results.md`.
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
 
@@ -64,6 +64,15 @@ The run prints a summary. To summarize a run that is already on the disk:
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.metrics --output out/output.csv --requests data/requests_sample.csv
 ```
+
+## Run with the ESP32 board
+Insertion runs on the board, and the simulator stays on the PC. First install the board and get its IP address: `firmware/esp32/README.md`. The PC and the board must be on the same network.
+
+```powershell
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator esp32 --board wifi:<IP>
+```
+
+Backup, when there is no WiFi: connect the board with a cable and use `--board usb:COM8` (your port). The output is the same as with `--allocator insertion`. If the board does not answer, the run stops with an error.
 
 ## Watch a run
 Add `--gui` to see the building from the side: the elevators, their doors, the number of passengers, the next stops, and on each floor who waits and for which elevator. `--speed` is 1 (real time) to 1000, default 10. Space pauses, Up and Down double or halve the speed. The result does not depend on the window, also if you close it early.

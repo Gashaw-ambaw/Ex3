@@ -9,7 +9,7 @@ How users and components interact with the system. One goal each. Status: DRAFT 
 | Request generator | Writes `requests.csv` from a configuration, a pattern and a seed |
 | Simulator | Runs virtual time, moves the elevators, sends Requests, writes the output |
 | Allocator | Answers each Request with a Response (an elevator id) |
-| ESP32 device | Runs the allocator on the board (a minimal version is a goal, D1) |
+| ESP32 device | Runs Insertion on the board (D1, D23) |
 
 A passenger is not an actor. Passengers are rows in `requests.csv` and `output.csv`.
 
@@ -22,7 +22,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 | UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
 | UC-05 | Watch a run in the GUI | Simulator user | list only | FR-14 |
 | UC-06 | Compare two allocators | Simulator user | list only: run UC-01 twice with the same configuration, requests and seed, once per allocator, and compare the sums of total times (D6 makes it fair). `python -m elevator_sim.compare` does this for many seeds and patterns | FR-10, FR-11, FR-13 |
-| UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with the allocator on the board. A minimal version is a goal (D1); detail after the lecturer's guidance | FR-15 |
+| UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with Insertion on the board, over WiFi or USB (D1, D23). If the board fails or does not answer, the run stops with an error (`api.md` section 6) | FR-15 |
 
 ## Use case details
 **UC-05, short:** the user opens the GUI in UC-01 step 1. It shows the floors and each elevator at its current floor, and updates as virtual time runs (FR-14). Space pauses and continues the view; Up and Down double or halve its speed (1 to 1000, NFR-05). When the run is finished the window stays open; when the user closes it, UC-01 step 6 follows. Closing it earlier does not cancel the run: the rest runs without a view. Without the GUI the run is the same and only the files are written.

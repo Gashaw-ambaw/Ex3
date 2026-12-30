@@ -125,12 +125,24 @@ The worst case of all runs is 1741.09 s, under heavy load. The other passengers 
 
 In the other ten rows of the first table the results are the same in every run. The filter stays (D4).
 
+**Insertion on the ESP32** (MEASURED 30/12/2026, ESP32-S3-Zero, MicroPython at 240 MHz, seed 42). `output.csv` is byte-identical to the PC run over USB and over WiFi, for the sample file and for `evening` with 100 requests. Time per request, with the link, `evening` 100, 3 runs for each link:
+
+| Link | Requests | Mean (ms) | Worst (ms) |
+|---|---|---|---|
+| WiFi (phone hotspot) | 300 | 60 | 168 |
+| USB | 300 | 55 | 115 |
+
+Note: one USB run of `evening` 100, right after WiFi was turned off on the PC, took 11.3 s; the run in the test before it took 6.5 s. Its output was identical. Four later runs, in normal conditions, took 7.3 to 8.4 s. The WiFi-off case was not repeated, and the cause is unknown.
+
 ## Conclusions
 What worked, what did not, what is left.
+
+- **ESP32:** the same algorithm files run on the board and give the same output. With 100 passengers every measured answer came in under 0.5 s.
 
 ## Known limitations
 - In a lobby rush the doors may open and close several times, until the elevator is full (`edd.md` section 3, D17).
 - **A repeat request can lose its place (Q-1).** Boarding follows the order of assignment, and a repeat is a new assignment, so someone who called later can board first. It happened only under overload: with 300 requests in 30 minutes (seed 42), 72 of 338 failed boardings in `morning`, 22 of 254 in `lunch` and 44 of 656 in `evening`. It did not happen in the four runs of the table above (0 of 36).
 - **Low floors may wait long on the way down,** because the elevator fills on the high floors first (example "R238"). A soft cap on the wait is decided in P8 (D3).
 - **Insertion gets slow when very many passengers wait** (MEASURED 29/12/2026, one PC). The longest `allocate` was 25.5 ms with 300 `evening` requests (seed 42), 125 ms with 400, and 303 ms with 400 calls at the same second. More calls than that may pass the 0.5 s of NFR-02. Why: `edd.md` section 3.
+- **On the board, extreme load is too slow for NFR-02** (MEASURED 30/12/2026). `evening` with 300 requests, first 223 requests only: computing time 254 ms on average and 769 ms at worst, 32 of them above 0.5 s. The choices were the same as on the PC.
 - **The window fits about 5 elevators** on a screen 1536 pixels wide. With more it is wider than the screen, and it cannot be resized. From 4 elevators, waiting passengers are shown as a number without figures. The run and `output.csv` do not depend on this.

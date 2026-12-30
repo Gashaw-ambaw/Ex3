@@ -24,9 +24,17 @@ Not reused: the lecturer asked for our own definition and not to copy an existin
 | GUI | pygame, matplotlib animation | Rejected | Outside the standard library; no gain for a 2D view |
 
 ## 4. ESP32 toolchain
-Only after the lecturer's guidance (D1). Assumption, **not verified**: MicroPython on the board, with the allocator in plain Python and no outside libraries; the alternative is C++ (Arduino). Details of MicroPython are general knowledge, not from the course. BLE, WiFi or USB: open (`srs.md` Q-5).
+Used on an ESP32-S3-Zero (D23, checked on the board 30/12):
 
-**Checked 29/12:** the [MicroPython library list](https://docs.micropython.org/en/latest/library/index.html) has `heapq`, `json`, `math` and `collections`, but not `dataclasses` or `typing`. Absence from the list does not prove they cannot be installed (micropython-lib, not checked). `model` uses `dataclasses`.
+| Need | Tool | Note |
+|---|---|---|
+| Language on the board | MicroPython v1.29.0 | Runs the files of `allocation/` unchanged. C++ is not needed |
+| Install MicroPython | `esptool` 5.7.0 | Once for each board |
+| Copy the files | `mpremote` 1.29.0 | Called by `firmware/esp32/install.py` |
+| USB link | `pyserial` 3.5 | Needed only for a run over USB |
+| WiFi link | `socket` (standard library) | On the board also MicroPython's `network`. BLE is not used |
+
+**Checked 29/12:** the [MicroPython library list](https://docs.micropython.org/en/latest/library/index.html) has `heapq`, `json`, `math` and `collections`, but not `dataclasses` or `typing`. Absence from the list does not prove they cannot be installed (micropython-lib, not checked). `model` uses `dataclasses`, so the board has its own small version of `model`.
 
 ## 5. Selection criteria
 Works on Windows and macOS, simple, maintained, small.

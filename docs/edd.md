@@ -3,7 +3,7 @@
 How each component is built. Status: DRAFT (P4). IDs: `CMP-nn` in `sdd.md`; `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`; `MSG-nn` in `api.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Message order and the Python interface are in `api.md`.
 
 ## 1. Scope and stack
-Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so it can move to the board, subject to Q-5 (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
+Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so the same files run on the board (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
 
 | Component | Folder or file | Note |
 |---|---|---|
@@ -14,7 +14,8 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-04 Allocator | `allocation/` | Imports only `model` |
 | CMP-05 Metrics | `metrics.py` | Reads `output.csv` and `requests.csv` |
 | CMP-06 GUI | `gui/` | `window.py` draws and is the only file that imports `tkinter`; `pace.py` has the speed and the pause |
-| CMP-07 Link | `comm/` | After the lecturer's guidance (D1) |
+| CMP-07 Link | `comm/` | `link.py`: `Link` and `connect`. `channel.py`: `UsbChannel`, `WifiChannel` |
+| Board side of CMP-07 | `firmware/esp32/` | `server.py`, `wifi.py`, `main.py`, a small `model/` without `dataclasses`; `install.py` runs on the PC and copies them with `allocation/` |
 | none (a script) | `compare.py` | Runs the Generator, the Simulator and Metrics for each seed, pattern and allocator, and writes one table (UC-06) |
 
 ## 2. Class diagrams
@@ -33,6 +34,9 @@ classDiagram
     class ElevatorSnapshot { +elevator_id +floor +doors +persons +queue +waiting }
     class NearestAllocator { +init(config) +allocate(request, states) Response }
     class InsertionAllocator { +init(config) +allocate(request, states) Response }
+    class Link { +max_compute_ms +init(config) +allocate(request, states) Response +close() }
+    class UsbChannel { +send(line) +receive(timeout_s) +close() }
+    class WifiChannel { +send(line) +receive(timeout_s) +close() }
     class ElevatorModel { +spec +riders +waiting +direction +queue +phase +next_event_s +add(request, t) +update(t, state) +expected_full(request) bool +finish_sum(new) float +step() +persons() int }
     Simulation --> Elevator
     Simulation --> EventLog
@@ -41,6 +45,9 @@ classDiagram
     Elevator --> ElevatorSpec
     Elevator --> Passenger
     Simulation ..> NearestAllocator : any allocator
+    Simulation ..> Link : any allocator
+    Link --> UsbChannel : one of the two
+    Link --> WifiChannel
     NearestAllocator ..> SimulationConfig
     InsertionAllocator ..> SimulationConfig
     NearestAllocator --> ElevatorModel : one for each elevator
@@ -52,6 +59,7 @@ classDiagram
 - **`Simulation`**: virtual clock and event loop (section 5). **`Elevator`**: the dynamic elevator, with a reference to its `ElevatorSpec`. It has no clock: the loop calls `step` at `next_event_s`. **`Passenger`**: a small internal record. **`EventLog`**: collects the rows and writes `output.csv` (contract 12).
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state (`closed`, `opening`, or `open` until they are closed again), passengers, queue, and the floors of the passengers who wait for it. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
+- **`Link`** has the same two methods, and sends each call to the board as one line (`api.md` section 4). On the board, `Server` answers the lines with `InsertionAllocator` and lets one run in at a time, and `Wifi` joins the network and gives it the lines of each TCP connection, in its own thread.
 - **Functions, not classes**: `load_config(path)`, `load_requests(path, config)`, `generate_requests(config, pattern, count)`, `check_output(path, *inputs)`, `summarize(output_csv, requests_csv)`, `format_summary(summary)`, `original_id(request_id, input_ids)`, `travel_time(d, v, a)`, `stop_time`, `boarding_time`, `plan_stops(position, direction, riders, waiting, blocked)`.
 - **Repeated requests in Metrics (Q-1).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. This is our rule and not in the contract, so an `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`. `summarize` returns a plain dict, and `format_summary` makes the text, so a script can compare many runs (P8). A passenger without a DROPOFF is an error: a sum without them would look better than it is. An elevator is listed only if it has a row in `output.csv`, because Metrics does not read the configuration.
@@ -84,7 +92,7 @@ The model applies `max_persons`: a passenger who, by its computation, was on the
 
 **Expected full (D4).** On a copy of the model, add the new passenger and run forward until they board (there is a place) or are left behind (full). An elevator that is full after its doors opened at `src` is full without a run. The run always ends: with no next event, or after `6 * (passengers + 1) + 3` events (at most 2 stops for a passenger, 3 events for a stop), the answer is full. It does not know future calls: a later passenger who boards earlier on the way can take the place.
 
-The door state is an **estimate** (boarding times are random); an error changes only the quality of the choice. The model uses plain classes and no PC-only libraries, so it can run on the board, subject to Q-5.
+The door state is an **estimate** (boarding times are random); an error changes only the quality of the choice. The model uses plain classes and no PC-only libraries, so it also runs on the board.
 
 **Eligible set.** `E_i` = elevators that stop at `src` and `dst` (srs section 1). From it, remove the elevators expected to be full when they arrive at `src` (D4). If none is left, use `E_i` (D4).
 
