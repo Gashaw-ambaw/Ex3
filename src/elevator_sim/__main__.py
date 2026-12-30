@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .allocation.insertion import InsertionAllocator
 from .allocation.nearest import NearestAllocator
+from .comm import channel, link
 from .formats.config_loader import load_config, load_requests
 from .formats.output import check_output
 from .gui.pace import MAX_SPEED, MIN_SPEED
@@ -14,6 +15,7 @@ from .metrics import format_summary, summarize
 from .sim.engine import Simulation
 
 ALLOCATORS = {"nearest": NearestAllocator, "insertion": InsertionAllocator}
+BOARD = "esp32"  # Insertion on the board. Not in ALLOCATORS, because it needs hardware
 
 
 def _speed(text: str) -> float:
@@ -22,6 +24,20 @@ def _speed(text: str) -> float:
     if not MIN_SPEED <= speed <= MAX_SPEED:
         raise argparse.ArgumentTypeError(f"must be from {MIN_SPEED} to {MAX_SPEED}")
     return speed
+
+
+def _usb_port(text: str) -> str:
+    """The port in the value of --board, for example COM8 in usb:COM8."""
+    kind, _, port = text.partition(":")
+    if kind != "usb" or not port:
+        raise argparse.ArgumentTypeError("must be usb:<port>, for example usb:COM8")
+    return port
+
+
+def _connect(port: str) -> link.Link:
+    """Wait for the board on this USB port."""
+    print(f"waiting for the board on {port}")
+    return link.connect(lambda: channel.UsbChannel(port))
 
 
 def _show(simulation: Simulation, speed: float, title: str) -> None:
@@ -38,16 +54,22 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="elevator_sim", description="Run one elevator simulation.")
     parser.add_argument("--config", type=Path, required=True, help="configuration file (JSON)")
     parser.add_argument("--requests", type=Path, required=True, help="requests file (CSV)")
-    parser.add_argument("--allocator", choices=ALLOCATORS, default="nearest")
+    parser.add_argument("--allocator", choices=[*ALLOCATORS, BOARD], default="nearest")
+    parser.add_argument("--board", type=_usb_port, metavar="usb:PORT", help="where the ESP32 is, for --allocator esp32")
     parser.add_argument("--out", type=Path, default=Path("out/output.csv"), help="default: out/output.csv")
     parser.add_argument("--gui", action="store_true", help="show the run in a window")
     parser.add_argument("--speed", type=_speed, default=10, help="speed of the window, 1 to 1000 (default: 10)")
     args = parser.parse_args(argv)
+    if (args.allocator == BOARD) != (args.board is not None):
+        parser.error("--allocator esp32 and --board usb:PORT go together")
+    board = None
     try:
         config = load_config(args.config)
         requests = load_requests(args.requests, config)
         check_output(args.out, args.config, args.requests)
-        simulation = Simulation(config, ALLOCATORS[args.allocator]())
+        if args.board:
+            board = _connect(args.board)
+        simulation = Simulation(config, board or ALLOCATORS[args.allocator]())
         simulation.start(requests)
         if args.gui:
             _show(simulation, args.speed, args.allocator)
@@ -57,9 +79,14 @@ def main(argv: list[str] | None = None) -> None:
         summary = summarize(args.out, args.requests)
     except (ValueError, OSError) as error:
         raise SystemExit(f"error: {error}") from None
+    finally:
+        if board:
+            board.close()
     print(f"{len(requests)} requests, {len(log.rows)} rows written to {args.out}")
     print(format_summary(summary))
     print(f"longest allocate time: {simulation.max_allocate_s * 1000:.3f} ms")
+    if board:
+        print(f"longest compute time on the board: {board.max_compute_ms:.3f} ms")
 
 
 if __name__ == "__main__":

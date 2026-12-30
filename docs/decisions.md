@@ -3,8 +3,8 @@
 Settled decisions only, two lines each (what and why). Only architecture, design, scope and success-measure decisions go here; small and medium ones stay in the document they belong to. Every contract change is a decision. Open questions go to `srs.md`, section 7.
 
 ## Log
-- D1. ESP32 (assignment item 11): a minimal version is a goal; it starts only after the lecturer's guidance.
-  Why: it is a required item; the lecturer said to wait for his guidance.
+- D1. ESP32 (assignment item 11) is required, in a minimal version: the simulator stays on the PC and sends a request; the board runs Insertion and returns the elevator.
+  Why: the lecturer gave this guidance in class (6/12 and 9/12).
 - D2. Learning-based allocation is out of scope; Nearest first, one smarter method is a target.
   Why: small time budget; the lecturer asked for a simple method first.
 - D3. The objective is the sum of total times (`DROPOFF - ASSIGN`) only; maximum wait is reported. A soft cap on the wait is decided in P8.
@@ -47,3 +47,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: a smaller sum of total times in 147 of 150 measured runs.
 - D22. The window asks the Simulator to advance to the time it shows; a run without the GUI is the same loop with no limit.
   Why: one loop for both, so the GUI cannot change `output.csv` (NFR-01).
+- D23. The board runs MicroPython at 240 MHz with the same `allocation/` files; the link is USB first, then WiFi, with the same JSON lines.
+  Why: one source for the algorithm; on the board all measured choices equal the PC's, and the worst time for 100 passengers was 89 ms.

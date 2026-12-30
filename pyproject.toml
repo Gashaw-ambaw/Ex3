@@ -4,6 +4,9 @@ version = "0.0.0"
 requires-python = ">=3.11"
 dependencies = ["pytest", "jsonschema"]
 
+[project.optional-dependencies]
+esp32 = ["pyserial", "mpremote"]  # only for a run with the board
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]

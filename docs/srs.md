@@ -53,7 +53,7 @@ As in `sow.md` section 3. Not repeated here.
 | FR-12 | Write `output.csv`: one row per passenger per event | A10, contract 12 |
 | FR-13 | Report, computed from `output.csv` (and `requests.csv`, to group repeated requests): the sum of total times (the objective), mean wait, mean ride, mean and maximum total time, maximum wait; also the number of repeated requests and the passengers served by each elevator. A repeated request is grouped with the first one (Q-1) | contract 12 |
 | FR-14 | Show a 2D side view of the building in a GUI: the floors and the elevators, updated as time runs. The simulator also runs without it | A8, lecturer said |
-| FR-15 | Run the allocator on an ESP32 connected by BLE or WiFi. A minimal version is a goal, after the lecturer's guidance (D1) | A11, SOW 2 |
+| FR-15 | Run the allocator on an ESP32 connected by USB or WiFi: the PC sends each Request, the board runs Insertion and returns the Response. A minimal version is required (D1, D23) | A11, SOW 2 |
 | FR-16 | An elevator serves the stops ahead in its direction before it turns back. On the way it picks up only passengers who travel in that direction. Such a passenger who calls while the elevator is at `src` boards at this stop if the doors are not yet fully open; after that (boarding or closing), the doors open again once they have closed, if the cabin is not full | D7, D17 |
 | FR-17 | If an elevator arrives full, the passenger does not board and the simulator sends a new request with a new `request_id`. A full elevator does not open its doors again for a call at its floor; that passenger stays assigned to it | contract 9, D17 |
 
@@ -79,9 +79,9 @@ Questions not decided yet. Settled decisions go to `decisions.md`.
 - **Q-2** Out of service elevators: the SOW leaves them out of scope, but the lecturer said the state could be a dynamic parameter and that the algorithm should not allocate to a faulty elevator. `ElevatorState` has no such field, so supporting it needs a contract change (a proposal to the lecturer). To ask the lecturer.
 - **Q-3** A soft cap on the wait in the smarter allocator, to avoid starvation. The lecturer allows other objectives if they are defined formally. Decide in P8, if the maximum wait is high.
 - **Q-4** (closed in P5) When is `ElevatorState` sent? Before each Request, for every elevator (`api.md` section 2, D11). NFR-02 then measures computing time only.
-- **Q-5** The language and the link of the allocator on the ESP32 (MicroPython or C++; BLE, WiFi or USB). NFR-04 says the allocator moves unchanged, which holds only if the board runs the same language. Decide after the lecturer's guidance (D1). Assumption, **not verified**: MicroPython on the board, with CMP-04 in plain Python and no outside libraries (`edd.md`). **Checked 29/12:** `dataclasses` and `typing` are not in the MicroPython library list (`tools_report.md`), and `model` uses `dataclasses`. The allocator's own model is written without them; `model` is looked at after the guidance.
+- **Q-5** (closed 30/12, D23) The language and the link of the allocator on the ESP32: MicroPython; USB first, then WiFi. The files of `allocation/` move unchanged (NFR-04). MicroPython has no `dataclasses`, so the board has its own small version of `model` with the same fields.
 - **Q-6** (closed 29/12, our decision) Contract 11 sorts requests with equal times by `request_id`. The contract defines `request_id` as a string, so the order is text order: `R10` before `R2`.
-- **Q-7** When is the ESP32 guidance given, and what is the minimum for assignment item 11? Our assumption: the board receives a Request and returns a Response over BLE or WiFi (`sow.md` A11). If another board is handed out, when? To ask the lecturer.
+- **Q-7** (closed 30/12) The guidance was given in class (6/12 and 9/12). The minimum for assignment item 11: the simulator stays on the PC and sends a request, and the board runs the best algorithm and answers with the elevator (D1).
 
 ## 8. Traceability
 Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are in `std.md`.
@@ -96,7 +96,7 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 | FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |
 | FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34, TC-46 |
 | FR-14 | UC-05 | CMP-06 | TC-38 to TC-41, TC-47, TC-50 |
-| FR-15 | UC-07 | CMP-07, CMP-04 | TC-43 (BLOCKED, D1) |
+| FR-15 | UC-07 | CMP-07, CMP-04 | TC-43 (planned) |
 | NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | TC-31 to TC-33, TC-47 |
 | NFR-02 | UC-02 | CMP-04 | TC-36 |
 | NFR-03, NFR-05 | UC-01 | all, CMP-03, CMP-06 | TC-37, TC-42, TC-48 |

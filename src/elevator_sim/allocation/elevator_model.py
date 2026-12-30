@@ -247,7 +247,7 @@ class ElevatorModel:
         self.queue = plan_stops(self._floor, self.direction, self.riders, self.waiting, self._blocked())
         # Only after a wrong guess (riders for both directions). Without it the model may pass here forever.
         if self.queue[:1] != (self._floor,) and any(p.dst == self._floor for p in self.riders):
-            self.queue = (self._floor, *self.queue)
+            self.queue = (self._floor,) + self.queue  # MicroPython has no (x, *y)
 
     def _blocked(self):
         """The floor a full elevator must leave before it opens there again (D17), or None."""

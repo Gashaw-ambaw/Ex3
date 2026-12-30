@@ -48,3 +48,10 @@ def test_model_file_can_move_to_the_board():
     """No PC-only helpers in the elevator model (Q-5)."""
     names = imported_modules(PACKAGE / "allocation" / "elevator_model.py")
     assert not names & {"dataclasses", "typing", "copy", "collections.abc"}
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.name)
+def test_no_star_inside_a_tuple(path):
+    """`(x, *y)` is a syntax error in MicroPython."""
+    tuples = [node for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(node, ast.Tuple)]
+    assert not [node.lineno for node in tuples for item in node.elts if isinstance(item, ast.Starred)]

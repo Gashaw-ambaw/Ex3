@@ -8,7 +8,7 @@ Ex3 of Introduction to Software Engineering (Ariel University): design and build
 The system has three parts:
 - a PC simulator with a GUI, driven by a time-based request list and a seed for reproducible runs;
 - a separate allocation algorithm that talks to the simulator only through the class JSON contract;
-- the same algorithm on an ESP32 connected to the simulator by BLE or WiFi (a minimal version is a goal, after the lecturer's guidance; see section 2).
+- the same algorithm on an ESP32 connected to the simulator by USB or WiFi (a minimal version, see section 2).
 
 ## 2. Deliverables
 | ID | Assignment item | Deliverable |
@@ -23,7 +23,7 @@ The system has three parts:
 | A8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |
 | A9 | Testing strategy | `docs/stp.md`, `docs/std.md`, `tests/`, `.github/workflows/test.yml` |
 | A10 | Output format | `output.csv` as in contract section 12, `src/elevator_sim/formats/output.py` |
-| A11 | ESP32 | `firmware/esp32/`, `src/elevator_sim/comm/`. **A minimal version is a goal** (D1); it starts only after the lecturer's guidance. Minimum (our assumption): the ESP32 receives a Request and returns a Response over BLE or WiFi |
+| A11 | ESP32 | `firmware/esp32/`, `src/elevator_sim/comm/`. **A minimal version is required** (D1): the simulator on the PC sends a Request, the ESP32 runs Insertion and returns a Response. The link is USB first, then WiFi (D23); the assignment says BLE or WiFi, and the lecturer accepted a USB cable in class |
 | A12 | Conclusion | `docs/results.md` |
 
 ## 3. In and out of scope
@@ -39,7 +39,7 @@ The system has three parts:
 - Learning-based allocation.
 
 ## 4. Milestones
-All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submission is 5/1; 6/1 is a reserve. ESP32 depends on the lecturer's guidance.
+All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submission is 5/1; 6/1 is a reserve. ESP32 is planned for 30/12-2/1.
 
 | Phase | Result | Date |
 |---|---|---|
@@ -65,10 +65,10 @@ All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submiss
 - AC-7. The metrics are computed from `output.csv`, with `requests.csv` to group repeated requests (`srs.md`, FR-13).
 
 ## 6. Assumptions and roles
-**Roles:** the student develops the whole project; the lecturer approved the class contract, gives the ESP32 guidance and accepts the deliverables.
+**Roles:** the student develops the whole project; the lecturer approved the class contract, gave the ESP32 guidance and accepts the deliverables.
 
 **Assumptions**
-- A11 needs an ESP32 board and the lecturer's guidance. The lecturer handed out an ESP32-S3-Zero board that connects to the PC; the guidance is not available yet.
+- A11 needs an ESP32 board. The lecturer handed out an ESP32-S3-Zero board that connects to the PC, and gave the guidance in class (6/12 and 9/12).
 - The class contract may change; any change is recorded in the project documents.
 - The assignment's Q&A points to a course repo with JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Checked 21/12: it holds only a README about folder names, with no formats or benchmarks.
 

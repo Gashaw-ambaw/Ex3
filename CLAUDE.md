@@ -17,7 +17,7 @@ Project: Ex3, smart elevator allocation (simulator on PC, online allocation algo
 13. Every code file starts with a 1-3 line comment in simple English saying what the file does.
 14. Reply to me in Hebrew.
 15. Log AI use: at the end of each step propose a row for AI_USAGE.md (date, tool, what I asked, what you did). I edit and approve it. Existing tools go in docs/tools_report.md.
-16. ESP32 / firmware: do not start before the lecturer's guidance (see key points, section 9).
+16. ESP32 / firmware: the guidance was given (see key points, section 11). Work by local/esp32_plan.md. Ask me before erasing or restoring the board.
 17. Work order and status: local/roadmap.md (git-ignored). Start each session from its "Now" line. Update it when a step is done.
 18. Tools: Gemini is for explanations and second opinions. Here: decisions, files and code. End each documentation phase with the `doc-reviewer` agent.
 19. Bug or wrong decision: find the earliest file in the chain where it started (assignment, contract, sow, srs, use_cases, sdd, edd, api, stp, std, code, tests). Fix it there first, then go down the chain through every file and code that depends on it. List them first (rule 11).
