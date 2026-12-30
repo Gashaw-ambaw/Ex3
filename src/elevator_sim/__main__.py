@@ -26,18 +26,19 @@ def _speed(text: str) -> float:
     return speed
 
 
-def _usb_port(text: str) -> str:
-    """The port in the value of --board, for example COM8 in usb:COM8."""
-    kind, _, port = text.partition(":")
-    if kind != "usb" or not port:
-        raise argparse.ArgumentTypeError("must be usb:<port>, for example usb:COM8")
-    return port
+def _board(text: str) -> tuple[str, str]:
+    """The two parts of the value of --board, for example usb and COM8 in usb:COM8."""
+    kind, _, address = text.partition(":")
+    if kind not in ("usb", "wifi") or not address:
+        raise argparse.ArgumentTypeError("must be usb:<port> or wifi:<IP>, for example usb:COM8 or wifi:192.168.1.20")
+    return kind, address
 
 
-def _connect(port: str) -> link.Link:
-    """Wait for the board on this USB port."""
-    print(f"waiting for the board on {port}")
-    return link.connect(lambda: channel.UsbChannel(port))
+def _connect(kind: str, address: str) -> link.Link:
+    """Wait for the board on this USB port or IP address."""
+    print(f"waiting for the board on {address}")
+    open_channel = channel.UsbChannel if kind == "usb" else channel.WifiChannel
+    return link.connect(lambda: open_channel(address))
 
 
 def _show(simulation: Simulation, speed: float, title: str) -> None:
@@ -55,20 +56,20 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--config", type=Path, required=True, help="configuration file (JSON)")
     parser.add_argument("--requests", type=Path, required=True, help="requests file (CSV)")
     parser.add_argument("--allocator", choices=[*ALLOCATORS, BOARD], default="nearest")
-    parser.add_argument("--board", type=_usb_port, metavar="usb:PORT", help="where the ESP32 is, for --allocator esp32")
+    parser.add_argument("--board", type=_board, metavar="usb:PORT or wifi:IP", help="where the ESP32 is, for --allocator esp32")
     parser.add_argument("--out", type=Path, default=Path("out/output.csv"), help="default: out/output.csv")
     parser.add_argument("--gui", action="store_true", help="show the run in a window")
     parser.add_argument("--speed", type=_speed, default=10, help="speed of the window, 1 to 1000 (default: 10)")
     args = parser.parse_args(argv)
     if (args.allocator == BOARD) != (args.board is not None):
-        parser.error("--allocator esp32 and --board usb:PORT go together")
+        parser.error("--allocator esp32 and --board (usb:PORT or wifi:IP) go together")
     board = None
     try:
         config = load_config(args.config)
         requests = load_requests(args.requests, config)
         check_output(args.out, args.config, args.requests)
         if args.board:
-            board = _connect(args.board)
+            board = _connect(*args.board)
         simulation = Simulation(config, board or ALLOCATORS[args.allocator]())
         simulation.start(requests)
         if args.gui:

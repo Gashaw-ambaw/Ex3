@@ -45,8 +45,8 @@ class Link:
         return response
 
     def close(self) -> None:
-        """Close the channel."""
-        self.channel.close()
+        """Tell the board that the run has ended, and close the channel."""
+        _close(self.channel)
 
     def _ask(self, message: dict, expected: str) -> dict:
         """Send one message and return the answer, which must be of the type `expected`."""
@@ -78,6 +78,7 @@ def connect(open_channel, timeout_s: float = START_S) -> Link:
 
     Opening the port may reset the board, and after plugging in it needs time to start. So the ping is repeated,
     and the port is opened again if it fails. Whatever comes before the pong is left from another run.
+    A board that is busy with another run raises ValueError at once.
     """
     ping = {"type": "ping", "token": str(time_ns())}
     end = monotonic() + timeout_s
@@ -93,16 +94,31 @@ def connect(open_channel, timeout_s: float = START_S) -> Link:
                     return Link(channel)
         except OSError as error:
             problem = error
-        if channel is not None:
-            channel.close()
+        except BaseException:  # busy, or Ctrl+C
+            _close(channel)
+            raise
+        _close(channel)
         left_s = end - monotonic()
         if left_s <= 0:
             raise TimeoutError(f"the board is not ready after {timeout_s:g} s: {problem}")
         sleep(min(RETRY_S, left_s))
 
 
+def _close(channel) -> None:
+    """Free the board for the next run and close the channel, if there is one. The connection may be lost already."""
+    if channel is None:
+        return
+    try:
+        channel.send("")  # ends half a line of a run that was stopped
+        channel.send('{"type":"bye"}')
+    except OSError:
+        pass
+    finally:
+        channel.close()
+
+
 def _wait_for_pong(channel, token: str, timeout_s: float) -> bool:
-    """True if the pong with this token arrives in time. Other messages are dropped."""
+    """True if the pong with this token arrives in time. Messages with no token or another one are dropped."""
     end = monotonic() + timeout_s
     while (left_s := end - monotonic()) > 0:
         text = _receive(channel, left_s)
@@ -111,8 +127,11 @@ def _wait_for_pong(channel, token: str, timeout_s: float) -> bool:
                 answer = _parse(text)
             except ValueError:  # cut in the middle, from another run
                 continue
-            if answer.get("type") == "pong" and answer.get("token") == token:
-                return True
+            if answer.get("token") == token:
+                if answer.get("type") == "busy":
+                    raise ValueError("the board is busy with another run; try again when it has ended")
+                if answer.get("type") == "pong":
+                    return True
     return False
 
 

@@ -193,6 +193,31 @@ def test_connect_time_limit(monkeypatch):
         connect(no_port, timeout_s=0.1)
 
 
+def busy(message):
+    return ['@EX3 {"type": "busy", "token": "%s"}' % message["token"]] if message["type"] == "ping" else []
+
+
+def test_connect_stops_at_once_if_the_board_is_busy():
+    channel = ScriptedChannel(busy)
+    with pytest.raises(ValueError, match="the board is busy with another run"):
+        connect(lambda: channel, timeout_s=5)
+    assert channel.closed
+
+
+def test_connect_drops_an_old_busy():
+    """It was the answer to another run."""
+    channel = ScriptedChannel(lambda message: ['@EX3 {"type": "busy", "token": "old"}', *pong(message)])
+    connect(lambda: channel, timeout_s=5)
+
+
+def test_close_frees_the_board():
+    """The empty line comes first, because a stopped run may leave half a line."""
+    link = one_answer()
+    link.close()
+    assert link.channel.sent == ["", '{"type":"bye"}']
+    assert link.channel.closed
+
+
 # --- The command line ---
 
 FILES = ["--config", str(EXAMPLE), "--requests", str(SAMPLE)]
@@ -209,6 +234,8 @@ def failing_board(fail_at):
             return pong(message)
         if message["type"] == "init":
             return [READY]
+        if message["type"] == "bye":
+            return []
         count += 1
         if count == fail_at:
             raise OSError("device disconnected")
@@ -283,6 +310,8 @@ def test_board_run_writes_the_file(tmp_path, monkeypatch, capsys):
     (["--allocator", "insertion", "--board", "usb:COM99"], "--board"),
     (["--allocator", "esp32", "--board", "COM99"], "usb:"),
     (["--allocator", "esp32", "--board", "usb:"], "usb:"),
+    (["--allocator", "esp32", "--board", "wifi:"], "wifi:"),
+    (["--allocator", "esp32", "--board", "ble:1"], "wifi:"),
 ])
 def test_bad_options(options, text, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(channel_module, "UsbChannel", lambda port: pytest.fail("the port was opened"))
