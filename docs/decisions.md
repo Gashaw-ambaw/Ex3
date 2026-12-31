@@ -7,8 +7,8 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: the lecturer gave this guidance in class (6/12 and 9/12).
 - D2. Learning-based allocation is out of scope; Nearest first, one smarter method is a target.
   Why: small time budget; the lecturer asked for a simple method first.
-- D3. The objective is the sum of total times (`DROPOFF - ASSIGN`) only; maximum wait is reported. A soft cap on the wait is decided in P8.
-  Why: KISS, and the contract defines this metric; the lecturer allows other objectives only if defined formally.
+- D3. The objective is the sum of total times (`DROPOFF - ASSIGN`) only. No soft cap on the wait; the maximum wait is reported.
+  Why: the assignment asks to minimize the sum.
 - D4. Capacity is a constraint: the allocator does not assign a request to an elevator expected to be full on arrival. If all suitable elevators are expected to be full, one is chosen anyway. `max_weight_kg` is information only.
   Why: the lecturer said weight is not estimated per person, and `max_persons` already gives the count.
 - D5. The output is one row per passenger per event; a stop is derived from the rows.
@@ -44,7 +44,7 @@ Settled decisions only, two lines each (what and why). Only architecture, design
 - D20. In the cost of Insertion, a passenger left behind calls again in the same elevator.
   Why: their delay is counted without an invented penalty.
 - D21. Insertion is the smarter allocator (FR-11); Nearest stays as the baseline.
-  Why: a smaller sum of total times in 147 of 150 measured runs.
+  Why: a smaller sum of total times in 199 of 200 measured pairs of runs (`results.md`).
 - D22. The window asks the Simulator to advance to the time it shows; a run without the GUI is the same loop with no limit.
   Why: one loop for both, so the GUI cannot change `output.csv` (NFR-01).
 - D23. The board runs MicroPython at 240 MHz with the same `allocation/` files; the link is USB first, then WiFi, with the same JSON lines.

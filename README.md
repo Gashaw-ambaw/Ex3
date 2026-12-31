@@ -6,9 +6,9 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). The same algorithm also runs on an ESP32 board, connected over WiFi, with USB as a backup.
 
-**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 530 tests. **Next:** the conclusions in `docs/results.md`.
+**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 551 tests.
 
-`config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too.
+`config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too. The other files in `config/` are the buildings of `docs/results.md`.
 
 ## Documents
 `docs/`: `sow.md`, `srs.md`, `use_cases.md`, `sdd.md`, `edd.md`, `api.md` (messages: `docs/contract/`), `stp.md`, `std.md`, `tools_report.md`, `decisions.md`, `results.md`. AI use is logged in `AI_USAGE.md`. "Key points" in the documents are my own notes from the lectures; they are not in the repo.
@@ -90,7 +90,7 @@ Add `--gui` to see the building from the side: the elevators, their doors, the n
 Start at x5 to see the doors, then press Up in each window. The run is about 1800 virtual seconds: 6 minutes at x5, 45 seconds at x40. Close each window to print its summary.
 
 ## Compare allocators
-Runs every seed, pattern and allocator, and writes one table to `out/compare/table.csv`.
+Runs every seed, pattern and allocator, and writes `table.csv` (every run) and `summary.csv` (the means over the seeds) to `out/compare/`. The commands of the published results are in `docs/results.md`.
 
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.compare --config config/example.config.json --seeds 42 1 2 --patterns morning evening --count 100

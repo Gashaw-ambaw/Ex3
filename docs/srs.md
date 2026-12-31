@@ -49,7 +49,7 @@ As in `sow.md` section 3. Not repeated here.
 | FR-08 | Accept a Response only if the elevator stops at both `src` and `dst`; otherwise the run stops with an error | contract 10, 13 rule 8 |
 | FR-09 | Send the ElevatorState of every elevator to the allocator just before each Request (`api.md` section 2) | contract 8 |
 | FR-10 | Nearest allocator: choose the elevator whose current floor is nearest to `src`, among the elevators of `E_i` not expected to be full (C1). On a tie, the elevator that comes first in the configuration | A5, lecturer said |
-| FR-11 | One smarter allocator (target). On a reference scenario its sum of total times is not larger than that of Nearest. The scenario (configuration, requests, seed) is defined in `std.md`. **ESTIMATE** | A5, SOW 2 |
+| FR-11 | One smarter allocator. On a reference scenario its sum of total times is not larger than that of Nearest. The scenario (configuration, requests, seed) is defined in `std.md` | A5, SOW 2 |
 | FR-12 | Write `output.csv`: one row per passenger per event | A10, contract 12 |
 | FR-13 | Report, computed from `output.csv` (and `requests.csv`, to group repeated requests): the sum of total times (the objective), mean wait, mean ride, mean and maximum total time, maximum wait; also the number of repeated requests and the passengers served by each elevator. A repeated request is grouped with the first one (Q-1) | contract 12 |
 | FR-14 | Show a 2D side view of the building in a GUI: the floors and the elevators, updated as time runs. The simulator also runs without it | A8, lecturer said |
@@ -61,7 +61,7 @@ As in `sow.md` section 3. Not repeated here.
 | ID | Requirement | Source |
 |---|---|---|
 | NFR-01 | The same configuration, requests, seed and allocator give the same `output.csv`. The same configuration, pattern, number of requests and seed give the same `requests.csv` | contract 4, lecturer said |
-| NFR-02 | The allocator answers a Request in at most 0.5 s. **ESTIMATE**: an open number, measured in P8 and changed if needed. The Simulator times each answer and prints the maximum next to the summary (`api.md` section 5) | lecturer's example |
+| NFR-02 | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. The Simulator times each answer and prints the mean and the maximum next to the summary (`api.md` section 5) | lecturer's example |
 | NFR-03 | Runs on Windows and on macOS | CLAUDE.md |
 | NFR-04 | The allocator talks to the simulator only through the contract messages, so it can move to the ESP32 unchanged | A3, lecturer said |
 | NFR-05 | Speed-up is a parameter from x1 (real time) to x1000. **ESTIMATE** | lecturer said (examples) |
@@ -73,11 +73,11 @@ The class contract in `docs/contract/` is fixed: no extra keys, and it is not ed
 Questions not decided yet. Settled decisions go to `decisions.md`.
 - **Q-1** (closed 29/12, our decision) An elevator arrives full: contract 9 says that the passenger sends a new request with a new `request_id`, but not how to name or count it. **Rule:** the repeats of `R5` are `R5-2`, `R5-3`, and the wait and the total time count from the first call. An id that is not in `requests.csv` is a repeat, and its first id is the id without the last `-n` (`edd.md` section 2). **Why:** the time lost by a full elevator stays in the objective, and Metrics can group the calls of one passenger from the files alone. Details, as the code works:
   - The repeat is sent when the doors are fully open. A full elevator does not open again for it (D17).
-  - Who boards first: by ASSIGN order, then by `request_id`. A repeat gets a new place, so under overload a later caller can board first (`results.md`, "Known limitations").
+  - Who boards first: by ASSIGN order, then by `request_id`. A repeat gets a new place, so a later caller can board first (`results.md`, "Known limitations").
   - A passenger who calls while a full elevator already stands at the floor sends no new request, because it did not *arrive* full for them (D17).
   - Without `persons` (optional in `ElevatorState`), the allocator counts passengers from its own assignments.
 - **Q-2** Out of service elevators: the SOW leaves them out of scope, but the lecturer said the state could be a dynamic parameter and that the algorithm should not allocate to a faulty elevator. `ElevatorState` has no such field, so supporting it needs a contract change (a proposal to the lecturer). To ask the lecturer.
-- **Q-3** A soft cap on the wait in the smarter allocator, to avoid starvation. The lecturer allows other objectives if they are defined formally. Decide in P8, if the maximum wait is high.
+- **Q-3** (closed 31/12, D3) A soft cap on the wait in the smarter allocator, to avoid starvation: no cap. The maximum wait is reported in `results.md`.
 - **Q-4** (closed in P5) When is `ElevatorState` sent? Before each Request, for every elevator (`api.md` section 2, D11). NFR-02 then measures computing time only.
 - **Q-5** (closed 30/12, D23) The language and the link of the allocator on the ESP32: MicroPython; USB first, then WiFi. The files of `allocation/` move unchanged (NFR-04). MicroPython has no `dataclasses`, so the board has its own small version of `model` with the same fields.
 - **Q-6** (closed 29/12, our decision) Contract 11 sorts requests with equal times by `request_id`. The contract defines `request_id` as a string, so the order is text order: `R10` before `R2`.
@@ -88,13 +88,13 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 
 | Requirement | Use case | Component | Test case |
 |---|---|---|---|
-| FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13 |
+| FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13, TC-55 |
 | FR-03 | UC-04 | CMP-01 | TC-35, TC-49 |
 | FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45, TC-48, TC-49 |
 | FR-13 | UC-01, UC-06 | CMP-05 | TC-24, TC-25 |
 | FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
 | FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |
-| FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34, TC-46 |
+| FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34, TC-46, TC-56 |
 | FR-14 | UC-05 | CMP-06 | TC-38 to TC-41, TC-47, TC-50 |
 | FR-15 | UC-07 | CMP-07, CMP-04 | TC-43, TC-51 to TC-54 |
 | NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | TC-31 to TC-33, TC-47 |

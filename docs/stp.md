@@ -17,10 +17,10 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 | GUI | Automatic: the Snapshot data, and a smoke test that opens the window and skips when there is no display. Manual: a 3-line checklist for the drawing |
 | ESP | Automatic: the real board files run in a second process, with USB as a pipe and WiFi as TCP inside the computer; only `machine` and `network` are fake. By hand, on the real board: the same output, a second run, a lost network, a paused run |
 
-- **Lecture levels** (lecture 2a, Docs, slide 18): unit = Unit; integration and system = Contract and Scenario; acceptance = AC-1 to AC-7 (`std.md` section 3). The lectures do not define a format; this is our choice.
+- **Lecture levels** (lecture 2a, Docs, slide 18): unit = Unit; integration and system = Contract and Scenario; acceptance = AC-1 to AC-8 (`std.md` section 3). The lectures do not define a format; this is our choice.
 - **Property test:** one test, `@pytest.mark.parametrize` over 20 seeds (our choice, not a measurement). For each passenger ASSIGN <= PICKUP <= DROPOFF; the load never exceeds `max_persons`; two runs give the same sum of times.
-- **Reference scenarios** (S1 by hand, with an assert; S2 and S3 generated, measured in P8): `std.md` section 4 and D15.
-- **NFR-02:** a test checks that the Simulator measures and prints the longest `allocate` time. There is no assert on 0.5 s: it is the lecturer's example. Times on the ESP32: `results.md`. The value is logged in P8 and compared by hand (`api.md` section 5).
+- **Reference scenarios** (S1 by hand, with an assert; S2 and S3 generated and measured): `std.md` section 4 and D15.
+- **NFR-02:** a test checks that the Simulator measures and prints the mean and the longest `allocate` time. There is no assert on 0.5 s: it is the lecturer's example. Times on the ESP32: `results.md`. The measured value is in `results.md` and is compared by hand (`api.md` section 5).
 - **CI** is not a level. It runs the same tests on another system (section 3).
 
 ## 3. Environment
@@ -36,7 +36,7 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 
 **Exit**
 1. Every FR and NFR has at least one test that ran and passed. The open question Q-2 has no tests.
-2. AC-1 to AC-7 are linked to tests in `std.md` section 3, and all pass.
+2. AC-1 to AC-8 are linked to tests in `std.md` section 3, and all pass.
 3. No open "important" finding from `/code-review`.
 
 The measure is requirement coverage. There is no code-coverage tool, so there is no code-coverage number (a number without a source is not added).
@@ -49,5 +49,5 @@ Test cases, the run log and the reference scenarios: `std.md`.
 2. **macOS is tested only through the CI.** It is not checked whether the window tests run there or are skipped.
 3. **The GUI drawing is checked by hand.** The automatic tests check the data and that the window opens.
 4. **The open question Q-2 has no tests yet.**
-5. **Insertion may not beat Nearest** in the generated scenarios S2 and S3. That is a result to report in `results.md`, not a failure (D15).
+5. **Insertion does not win every generated run** (`results.md`). That is a result, not a failure (D15).
 6. **`tkinter` on macOS** may need a separate install (`tools_report.md`, not verified). Where there is no display the smoke test skips, so the CI may not prove the window.

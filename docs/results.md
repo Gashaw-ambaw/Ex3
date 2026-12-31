@@ -1,129 +1,70 @@
 # Results
+Short description of the results (assignment item 12). All numbers are MEASURED. Simulated times are the same on every computer; computing times are not.
 
 ## Summary
-Short description of the results (assignment item 12).
+We compared two allocators on the same requests: Nearest, which chooses the nearest elevator that is not expected to be full, and Insertion, which chooses the elevator where the sum of all total times grows the least. The test was 5 buildings, 4 traffic patterns and 10 seeds, so 200 pairs of runs. Insertion had a smaller sum in 199 of the 200 pairs, and its mean total time was 15% to 67% smaller, depending on the building and the pattern. The price is that 11.5% to 35.9% of the passengers arrive later than with Nearest, because Insertion minimizes the sum, as the assignment asks, and not the time of each passenger. The same algorithm also runs on the ESP32 board.
 
-## Experiments
-Scenarios, allocation methods compared, total time per method (MEASURED).
+## Experiment
+| Building (`config/<name>.config.json`) | What it tests |
+|---|---|
+| `example` | The contract example: floors -2 to 20, two elevators; E2 stops only at 0 and 10 to 20 |
+| `low` | Floors 0 to 5, a small elevator and a slow, large one |
+| `identical` | Floors 0 to 12, two equal elevators, so ties are common |
+| `tall` | Floors -2 to 30, four elevators, two of them for a zone |
+| `small_cars` | `example` with 4 persons in each elevator, for a heavy load |
 
-**Nearest baseline on the sample file** (MEASURED 29/12/2026, P7 step 1b, before the "expected full" check). Input: `config/example.config.json` and `data/requests_sample.csv`. Output: `data/baseline/nearest_sample_output.csv`.
+- The values of the buildings are our choice (`example` is from the contract). `low`, `identical` and `tall` were fixed before we compared the sums of the allocators on them.
+- 100 requests in 30 minutes for `morning`, `lunch` and `evening`; 300 in 90 minutes for `day` (D19). Seeds 42 and 1 to 9.
+- `std.md` section 4: S2 is `example` with `morning`, S3 is `example` with `day`. S1, the small scenario by hand, gives 98.97 s with Nearest and 52.15 s with Insertion (sum of total times).
 
-| Method | Sum of total times (s) | Mean wait (s) | Maximum wait (s) |
-|---|---|---|---|
-| Nearest | 288.11 | 32.23 | 70.41 (R4) |
-
-To compare with Insertion: R5 (11 to 0, called at 20.00). Nearest chose E1, at about 8.75 on its way up, 38.01 s in total. E2 stood at 15 with open doors, about to go down to 0 past floor 11.
-
-**Preliminary: Nearest before and after "expected full" (D4)** (MEASURED 29/12/2026, P7 step 2b). The final comparison will be repeated in P8 with the real generator (CMP-01).
-
-How the runs were made: a temporary script, not in the repository. Two equal elevators (E1 starts at 0, E2 at 6), floors 0 to 12, speed, doors and boarding time as in contract 12. 40 passengers a run, with random gaps (exponential, mean 4 s or 10 s). "Mixed": random `src` and `dst`. "Lobby": about 80% of the calls start at floor 0. Capacity 2, 4 or 8 persons. Seeds 0 to 59 for each row, so 720 runs for each version, on the same requests.
-
-| Traffic | Capacity | Mean gap (s) | Retries before | Retries after | Mean total time before (s) | Mean total time after (s) |
-|---|---|---|---|---|---|---|
-| Mixed | 2 | 4 | 1721 | 1284 | 159.01 | 140.62 |
-| Mixed | 2 | 10 | 525 | 263 | 78.84 | 67.42 |
-| Mixed | 4 | 4 | 373 | 230 | 112.31 | 106.09 |
-| Mixed | 4 | 10 | 47 | 27 | 62.16 | 61.05 |
-| Mixed | 8 | 4 | 31 | 24 | 100.33 | 99.42 |
-| Mixed | 8 | 10 | 5 | 4 | 60.76 | 60.67 |
-| Lobby | 2 | 4 | 6672 | 4683 | 207.19 | 159.77 |
-| Lobby | 2 | 10 | 3059 | 1131 | 115.25 | 71.92 |
-| Lobby | 4 | 4 | 1972 | 1222 | 131.93 | 107.34 |
-| Lobby | 4 | 10 | 518 | 68 | 71.39 | 54.19 |
-| Lobby | 8 | 4 | 382 | 86 | 100.90 | 85.93 |
-| Lobby | 8 | 10 | 43 | 2 | 61.85 | 58.02 |
-
-- The sum of total times was better in 496 runs, worse in 40 and the same in 184.
-- The gain gets smaller as the elevators get larger. With 8 persons it is under 1% in mixed traffic, and 6% to 15% in lobby traffic.
-- The run forward of the model found about 70% of the elevators that were really full at pickup (2958 of 4237). This does not count elevators that were already full at `src`.
-
-**Preliminary: Nearest on each generated pattern** (MEASURED 29/12/2026, P7 step 3). **One seed only** (42, from `config/example.config.json`), so these numbers are an example and not a conclusion. To be repeated in P8.
-
-| Pattern | Requests | Served by E1 | Served by E2 | Only E1 possible | Retries | Mean total time (s) | Mean wait (s) | Maximum wait (s) |
-|---|---|---|---|---|---|---|---|---|
-| `morning` | 100 | 88 | 12 | 61 | 2 | 119.3 | 69.3 | 255.7 |
-| `lunch` | 100 | 78 | 22 | 66 | 0 | 104.0 | 65.4 | 241.2 |
-| `evening` | 100 | 83 | 17 | 55 | 0 | 130.2 | 87.5 | 257.7 |
-| `day` | 300 | 265 | 35 | 183 | 34 | 146.6 | 93.9 | 821.3 (R238) |
-
-**Example "R238": the longest wait in `day`.** To repeat it (seed 42 is in the configuration; `PYTHONPATH` as in the README; on macOS `.venv/bin/python`). For Insertion, run the second command again with `--allocator insertion`.
-
+To repeat, for each building (`PYTHONPATH` as in the README). Each folder gets `table.csv` (every run) and `summary.csv` (the numbers below):
 ```
-.venv/Scripts/python -m elevator_sim.formats.generator --config config/example.config.json --pattern day --count 300 --out out/day300.csv
-.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/day300.csv --allocator nearest --out out/day300_nearest.csv
+.venv/Scripts/python -m elevator_sim.compare --config config/low.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --patterns morning lunch evening --count 100 --out out/p8/low/peaks
+.venv/Scripts/python -m elevator_sim.compare --config config/low.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --patterns day --count 300 --out out/p8/low/day
 ```
 
-R238 goes from 2 to 0 and calls at 4467.16. E2 does not stop at 2, so only E1 can serve this passenger.
+## Nearest and Insertion
+Each pair is Nearest / Insertion, in seconds, a mean of 10 runs. "Longest wait" is the longest wait of each run. The mean total time is the sum of total times (the objective, D3) divided by the number of passengers.
 
-| Time (s) | Id | Event (all E1) |
-|---|---|---|
-| 4467.16 | R238 | ASSIGN |
-| 4694.40 | R238 | E1 arrives with 13 of 13, nobody boards. Calls again as R238-2 |
-| 4900.66 | R238-2 | The same. Calls again as R238-3 |
-| 5113.95 | R238-3 | The same. Calls again as R238-4 |
-| 5288.48 | R238-4 | PICKUP, before everyone else who waits there (wait 821.32) |
-| 5309.16 | R238-4 | DROPOFF (total 842.00) |
+| Building | Pattern | Mean total | Mean wait | Longest wait | Smaller sum | Arrive later | Latest by (s) |
+|---|---|---|---|---|---|---|---|
+| `example` | `morning` | 123.55 / 67.58 | 71.03 / 36.04 | 250.79 / 122.45 | 10 of 10 | 18.90% | 127.29 |
+| `example` | `lunch` | 110.85 / 76.21 | 70.37 / 46.54 | 265.69 / 186.76 | 10 of 10 | 27.20% | 183.05 |
+| `example` | `evening` | 163.78 / 76.86 | 109.58 / 45.49 | 552.22 / 171.47 | 10 of 10 | 16.60% | 118.22 |
+| `example` | `day` | 126.49 / 72.20 | 78.67 / 41.33 | 538.33 / 185.70 | 10 of 10 | 22.20% | 176.18 |
+| `low` | `morning` | 43.51 / 32.49 | 18.09 / 13.41 | 76.70 / 49.26 | 10 of 10 | 28.20% | 51.82 |
+| `low` | `lunch` | 37.48 / 31.75 | 17.32 / 13.64 | 78.86 / 49.76 | 9 of 10 | 35.90% | 46.48 |
+| `low` | `evening` | 42.81 / 34.19 | 22.38 / 16.41 | 80.34 / 51.11 | 10 of 10 | 29.20% | 53.14 |
+| `low` | `day` | 43.17 / 33.07 | 20.59 / 14.39 | 91.91 / 63.47 | 10 of 10 | 27.93% | 73.87 |
+| `identical` | `morning` | 58.15 / 37.27 | 27.61 / 15.68 | 97.00 / 57.45 | 10 of 10 | 23.10% | 57.00 |
+| `identical` | `lunch` | 48.14 / 37.91 | 25.22 / 18.01 | 107.54 / 69.81 | 10 of 10 | 31.70% | 65.76 |
+| `identical` | `evening` | 58.98 / 40.94 | 32.81 / 20.79 | 107.82 / 68.96 | 10 of 10 | 24.30% | 69.11 |
+| `identical` | `day` | 55.09 / 40.61 | 28.36 / 19.37 | 125.53 / 78.99 | 10 of 10 | 28.87% | 85.20 |
+| `tall` | `morning` | 80.05 / 44.13 | 39.47 / 19.44 | 167.73 / 78.03 | 10 of 10 | 17.10% | 63.69 |
+| `tall` | `lunch` | 63.51 / 41.39 | 34.71 / 18.50 | 161.35 / 86.57 | 10 of 10 | 28.00% | 95.64 |
+| `tall` | `evening` | 95.86 / 47.05 | 55.75 / 22.87 | 174.16 / 85.86 | 10 of 10 | 11.50% | 61.76 |
+| `tall` | `day` | 83.48 / 45.72 | 45.69 / 21.08 | 229.91 / 101.08 | 10 of 10 | 20.83% | 80.80 |
+| `small_cars` | `morning` | 126.12 / 96.65 | 94.35 / 67.53 | 471.65 / 308.46 | 10 of 10 | 25.90% | 377.19 |
+| `small_cars` | `lunch` | 153.88 / 89.70 | 118.53 / 60.61 | 769.59 / 399.47 | 10 of 10 | 25.40% | 464.97 |
+| `small_cars` | `evening` | 422.59 / 139.38 | 372.58 / 106.00 | 1590.59 / 730.79 | 10 of 10 | 14.50% | 1264.88 |
+| `small_cars` | `day` | 223.56 / 111.32 | 184.38 / 80.67 | 1487.25 / 765.10 | 10 of 10 | 22.77% | 721.17 |
 
-Why, from the trace of the run:
-- **Load:** 40 of the 63 calls during the wait could use only E1.
-- **E1 fills from the top:** on the way down it takes the high floors first (D7). At the three failed stops, 35 of the 39 passengers in the cabin had called after R238.
-- **Nearest hardly uses E2:** 12 of these 39 could have used E2, which stopped only 3 times during the wait. This is what to compare with Insertion.
-- Nobody passed R238 at floor 2 itself.
-
-**Nearest and Insertion** (MEASURED 29/12/2026, P7 step 5). Made with `python -m elevator_sim.compare`, 10 seeds: 42 and 1 to 9, chosen before the runs. Both methods get the same requests. Each value is the mean of 10 runs, except "Better" (runs with a smaller sum) and "Retries" (all 10 runs together).
-
-"Places" is `max_persons` of E1/E2: 13/20 is `config/example.config.json`, 4/4 is a copy of it with only this change, so that elevators are often full.
-
-| Pattern | Requests | Places | Mean total, Nearest (s) | Mean total, Insertion (s) | Better | Longest wait, Nearest (s) | Longest wait, Insertion (s) | Retries, Nearest | Retries, Insertion |
-|---|---|---|---|---|---|---|---|---|---|
-| `morning` | 100 | 13/20 | 123.55 | 67.58 | 10 of 10 | 250.79 | 122.45 | 41 | 0 |
-| `lunch` | 100 | 13/20 | 110.85 | 76.21 | 10 of 10 | 265.69 | 186.76 | 1 | 0 |
-| `evening` | 100 | 13/20 | 163.78 | 76.86 | 10 of 10 | 552.22 | 171.47 | 138 | 3 |
-| `day` | 300 | 13/20 | 126.49 | 72.20 | 10 of 10 | 538.33 | 185.70 | 138 | 0 |
-| `morning` | 100 | 4/4 | 126.12 | 96.65 | 10 of 10 | 471.65 | 308.46 | 536 | 319 |
-| `lunch` | 100 | 4/4 | 153.88 | 89.70 | 10 of 10 | 769.59 | 399.47 | 333 | 90 |
-| `evening` | 100 | 4/4 | 422.59 | 139.38 | 10 of 10 | 1590.59 | 730.79 | 2259 | 542 |
-| `day` | 300 | 4/4 | 223.56 | 111.32 | 10 of 10 | 1487.25 | 765.10 | 2869 | 1015 |
-| `morning` | 300 | 13/20 | 377.77 | 316.98 | 10 of 10 | 1727.84 | 1562.89 | 3579 | 2868 |
-| `lunch` | 300 | 13/20 | 420.43 | 274.35 | 10 of 10 | 1782.00 | 1287.21 | 2105 | 1037 |
-| `evening` | 300 | 13/20 | 651.41 | 370.01 | 10 of 10 | 2287.63 | 1709.28 | 7062 | 3599 |
-| `morning` | 20 | 13/20 | 44.54 | 37.52 | 10 of 10 | 57.91 | 43.29 | 0 | 0 |
-| `lunch` | 20 | 13/20 | 39.23 | 33.63 | 8 of 10 | 54.64 | 40.24 | 0 | 0 |
-| `evening` | 20 | 13/20 | 47.70 | 39.34 | 9 of 10 | 76.28 | 48.34 | 0 | 0 |
-| `day` | 20 | 13/20 | 37.55 | 33.46 | 10 of 10 | 36.24 | 30.85 | 0 | 0 |
-
-- **Sample file:** the sum goes from 288.11 to 252.67 s, and the maximum wait from 70.41 to 54.72 s.
-- **Example "R238":** the wait goes from 821.32 to 163.71 s, with no repeat request. E2 serves 111 of the 300 passengers instead of 35.
-
-**The trade-off: a smaller total, but not for everyone.** Insertion minimizes the sum of total times (D3), so it may delay one passenger to save more time for the others. The same passenger in the same run, compared with Nearest:
-
-| Runs | Passengers who arrive later with Insertion | Worst case |
-|---|---|---|
-| 100 requests, 13/20 places (`morning`, `lunch`, `evening`) | 17% to 27% | 183.05 s later (`lunch`, seed 7, R60) |
-| `day`, 300 requests, 13/20 places | 22% | 176.18 s later (seed 8, R44) |
-| 4/4 places, all four patterns | 15% to 26% | 1264.88 s later (`evening`, seed 3, R16) |
-| 300 requests in 30 minutes, 13/20 places | 21% to 38% | 1741.09 s later (`evening`, seed 8, R38) |
-| 20 requests, 13/20 places | 6% to 13% | 75.46 s later (`morning`, seed 4, R19) |
-
-The worst case of all runs is 1741.09 s, under heavy load. The other passengers arrive earlier or at the same time.
+**"Arrive later"** compares the same passenger in the same run (building, pattern, seed):
+- A passenger is one `request_id` of `requests.csv`. A passenger who had to call again (`R5`, then `R5-2`) is still one passenger.
+- The arrival is that passenger's DROPOFF, also when it came after a repeated call. The total time counts from the first call.
+- "Later" is an arrival with Insertion that is at least 0.01 s (the step of `output.csv`) after the arrival with Nearest.
+- The percent is of all passengers. "Latest by" is the longest delay of one passenger in the 10 runs.
 
 **Where Insertion is worse:**
-- One run of 150 has a larger sum: `lunch`, 20 requests, seed 5 (7.35 s more, 1.1%). In two runs the sum is the same.
-- Two runs have a longer maximum wait, both with 20 requests: `morning` seed 4 (25.71 s more) and `day` seed 5 (4.58 s more).
-- In the sample file the mean ride is a little longer (25.98 instead of 25.39 s), and R3 arrives 7.74 s later.
-- Under heavy load the longest waits stay very long with both methods. A soft cap is decided in P8 (D3).
+- One run of 200 has a larger sum: `low`, `lunch`, seed 7: 3405.72 instead of 3307.34 s (3.0% more).
+- One run has a longer longest wait: `identical`, `evening`, seed 5: 112.81 instead of 107.30 s.
+- The longest delay of one passenger is 1264.88 s (`small_cars`, `evening`).
 
-**Experiment: Insertion without the "expected full" filter (D4).** A temporary script, not in the repository, on the same requests. The filter changes something only when elevators are often full.
+**Other loads on `example`** (the commands above with `--count 20` or `--count 300`, 10 seeds). With 20 requests Insertion had a smaller sum in 37 of 40 runs, the same in 2, and a larger one in 1 (`lunch`, seed 5, 7.35 s more). With 300 requests in 30 minutes (`morning`, `lunch`, `evening`) it had a smaller sum in 30 of 30, but the longest waits stay very long: 1287 to 1709 s on average.
 
-| Pattern | Requests | Places | Mean total with the filter (s) | Without (s) | Without is better / worse / same (runs) |
-|---|---|---|---|---|---|
-| `morning` | 100 | 4/4 | 96.65 | 94.67 | 3 / 0 / 7 |
-| `lunch` | 100 | 4/4 | 89.70 | 89.35 | 2 / 0 / 8 |
-| `evening` | 100 | 4/4 | 139.38 | 136.32 | 2 / 1 / 7 |
-| `day` | 300 | 4/4 | 111.32 | 108.95 | 6 / 0 / 4 |
-| `evening` | 300 | 13/20 | 370.01 | 364.99 | 5 / 0 / 5 |
+**Sample file** (`data/requests_sample.csv`, `example`; the Nearest output is saved in `data/baseline/`). The sum goes from 288.11 to 252.67 s and the maximum wait from 70.41 to 54.72 s, but the mean ride is a little longer (25.98 instead of 25.39 s).
 
-In the other ten rows of the first table the results are the same in every run. The filter stays (D4).
+**Computing time** (one PC, nothing else running, the same commands with `--allocators insertion`). The longest `allocate` of Insertion in the 200 runs was 7.9 ms (`small_cars`, `evening`, seed 2), far below the 0.5 s of NFR-02.
 
 **Insertion on the ESP32** (MEASURED 30/12/2026, ESP32-S3-Zero, MicroPython at 240 MHz, seed 42). `output.csv` is byte-identical to the PC run over USB and over WiFi, for the sample file and for `evening` with 100 requests. Time per request, with the link, `evening` 100, 3 runs for each link:
 
@@ -135,14 +76,28 @@ In the other ten rows of the first table the results are the same in every run. 
 Note: one USB run of `evening` 100, right after WiFi was turned off on the PC, took 11.3 s; the run in the test before it took 6.5 s. Its output was identical. Four later runs, in normal conditions, took 7.3 to 8.4 s. The WiFi-off case was not repeated, and the cause is unknown.
 
 ## Conclusions
-What worked, what did not, what is left.
-
+- **Insertion is better than Nearest on the sum, in every building and pattern on average.** It had a smaller sum in 199 of 200 pairs. The gain was smallest in the low building (15% to 25%) and largest with 4-person elevators in the evening (67%).
+- **It does not always win.** In one run (`low`, `lunch`, seed 7) its sum was 3.0% larger.
+- **Not every passenger gains.** Insertion minimizes the sum, as the assignment asks, and not the time of each passenger, so it may delay one passenger to save more time for the others. The worst delay was 1264.88 s, about 21 minutes.
+- **Under a heavy load some passengers still wait long.** With 4-person elevators the longest wait was 765 s on average in `day` and 731 s in `evening`. There is no soft cap on the wait (D3).
+- **Why the gain differs: a likely explanation, not measured.** Nearest ignores the stops an elevator already has, so it probably loses most when many calls go to an elevator that is already busy. In the low building the trips are short, so a poor choice costs less.
 - **ESP32:** the same algorithm files run on the board and give the same output. With 100 passengers every measured answer came in under 0.5 s.
+- **What these results do not show:** that Insertion is the best method. We compared it only with Nearest, which is simple on purpose, and on buildings and traffic that we made ourselves.
 
 ## Known limitations
 - In a lobby rush the doors may open and close several times, until the elevator is full (`edd.md` section 3, D17).
-- **A repeat request can lose its place (Q-1).** Boarding follows the order of assignment, and a repeat is a new assignment, so someone who called later can board first. It happened only under overload: with 300 requests in 30 minutes (seed 42), 72 of 338 failed boardings in `morning`, 22 of 254 in `lunch` and 44 of 656 in `evening`. It did not happen in the four runs of the table above (0 of 36).
-- **Low floors may wait long on the way down,** because the elevator fills on the high floors first (example "R238"). A soft cap on the wait is decided in P8 (D3).
-- **Insertion gets slow when very many passengers wait** (MEASURED 29/12/2026, one PC). The longest `allocate` was 25.5 ms with 300 `evening` requests (seed 42), 125 ms with 400, and 303 ms with 400 calls at the same second. More calls than that may pass the 0.5 s of NFR-02. Why: `edd.md` section 3.
+- **A repeat request can lose its place (Q-1).** Boarding follows the order of assignment, and a repeat is a new assignment, so someone who called later can board first.
+- **One passenger can wait very long.** Example: R238 in `day`, 300 requests, seed 42, `example`, from floor 2 to 0. With Nearest the elevator arrives full three times, and the wait is 821.32 s. With Insertion it is 163.71 s, with no repeat. To repeat:
+```
+.venv/Scripts/python -m elevator_sim.formats.generator --config config/example.config.json --pattern day --count 300 --out out/day300.csv
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/day300.csv --allocator nearest --out out/day300_nearest.csv
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/day300.csv --allocator insertion --out out/day300_insertion.csv
+```
+- **The effect of the "expected full" check (D4) was not measured in a reproducible way,** so these results do not say how much it helps.
+- **Insertion gets slow when very many passengers wait.** The longest `allocate` was 38.5 ms with 300 `evening` requests in 30 minutes and 129 ms with 400 (`example`, seed 42, one PC). Many more calls may pass the 0.5 s of NFR-02. Why: `edd.md` section 3. To repeat (300 or 400):
+```
+.venv/Scripts/python -m elevator_sim.compare --config config/example.config.json --seeds 42 --patterns evening --count 400 --allocators insertion --out out/p8/slow400
+```
 - **On the board, extreme load is too slow for NFR-02** (MEASURED 30/12/2026). `evening` with 300 requests, first 223 requests only: computing time 254 ms on average and 769 ms at worst, 32 of them above 0.5 s. The choices were the same as on the PC.
-- **The window fits about 5 elevators** on a screen 1536 pixels wide. With more it is wider than the screen, and it cannot be resized. From 4 elevators, waiting passengers are shown as a number without figures. The run and `output.csv` do not depend on this.
+- **One slow USB run.** A run of `evening` 100 took 11.3 s, seen once on 30/12/2026: same output, cause unknown, not reproduced.
+- **The window may be wider than the screen** in a building with many elevators, and it cannot be resized. From 4 elevators, waiting passengers are shown as a number without figures. The run and `output.csv` do not depend on this.

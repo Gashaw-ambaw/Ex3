@@ -18,7 +18,7 @@ The system has three parts:
 | A3 | High-level design | `docs/sdd.md` |
 | A4 | Low-level design | `docs/edd.md`, classes in `src/elevator_sim/model/` |
 | A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required), then one smarter method (a target, chosen in `edd.md`) |
-| A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/example.config.json` |
+| A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/` |
 | A7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |
 | A8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |
 | A9 | Testing strategy | `docs/stp.md`, `docs/std.md`, `tests/`, `.github/workflows/test.yml` |
@@ -63,6 +63,7 @@ All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submiss
 - AC-5. The allocator does not import the simulator; they talk only through the contract messages (`srs.md`, NFR-04).
 - AC-6. Nearest and one smarter allocator run on the same seed, and each reports its sum of total times (`srs.md`, FR-10, FR-11).
 - AC-7. The metrics are computed from `output.csv`, with `requests.csv` to group repeated requests (`srs.md`, FR-13).
+- AC-8. Insertion runs on the ESP32 over WiFi, and `output.csv` is the same as in the run on the PC (`srs.md`, FR-15).
 
 ## 6. Assumptions and roles
 **Roles:** the student develops the whole project; the lecturer approved the class contract, gave the ESP32 guidance and accepts the deliverables.
