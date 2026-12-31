@@ -16,7 +16,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-06 GUI | `gui/` | `window.py` draws and is the only file that imports `tkinter`; `pace.py` has the speed and the pause |
 | CMP-07 Link | `comm/` | `link.py`: `Link` and `connect`. `channel.py`: `UsbChannel`, `WifiChannel` |
 | Board side of CMP-07 | `firmware/esp32/` | `server.py`, `wifi.py`, `main.py`, a small `model/` without `dataclasses`; `install.py` runs on the PC and copies them with `allocation/` |
-| none (a script) | `compare.py` | Runs the Generator, the Simulator and Metrics for each seed, pattern and allocator, and writes one table (UC-06) |
+| none (a script) | `compare.py` | Runs the Generator, the Simulator and Metrics for each seed, pattern and allocator, and writes the tables (UC-06) |
 
 ## 2. Class diagrams
 ```mermaid
@@ -98,10 +98,30 @@ The door state is an **estimate** (boarding times are random); an error changes 
 
 **Nearest (FR-10).** Choose the eligible elevator whose current `floor` is nearest to `src`. On a tie, the first in the configuration. It ignores queues and time on purpose, so that the comparison in UC-06 means something.
 
-**Smarter method: ETA insertion (D21).** For each eligible elevator, estimate the time at which each passenger assigned to it would finish (the sum over its passengers), once with and once without the new request, planned by `plan_stops` below. If the new passenger calls after the doors at `src` are fully open, the plan has another door cycle there; its `door_close_s + door_open_s` counts for the new passenger and for everyone it delays. A passenger who would be left behind by a full elevator calls again in the same elevator in this run (D20), so their delay counts too. Choose the elevator with the smallest increase of the sum. On a tie, the first in the configuration. This also puts passengers who go to the same floors into one car, as destination dispatch asks.
+**Smarter method: Insertion (D21).** In one sentence: give the passenger to the elevator where everyone together loses the least time. For each new request:
+1. Take the elevators that stop at `src` and at `dst`, without those expected to be full (D4).
+2. For each of them, run its model forward **without** the new passenger, and add up the arrival times of the passengers it already has.
+3. Do the same **with** the new passenger.
+4. The difference, minus the time of the call, is the **added time**: the total time of the new passenger, plus the delay of all the others.
+5. Choose the elevator with the smallest added time. On a tie, the first in the configuration.
+6. The choice is final. Remember the passenger in the model of that elevator, for the next requests.
+
+**Example (scenario S1, `std.md` section 4).** Two equal elevators. E1 is at floor 5 and already has R1, from 5 to 20. E2 is empty at floor 8. At t = 1, R2 calls from 6 to 0.
+
+| Elevator | Sum without R2 | Sum with R2 | Added time |
+|---|---|---|---|
+| E1 | 29.12 (R1) | 29.12 + 70.85 = 99.97 | 99.97 - 29.12 - 1 = **69.85 s** |
+| E2 | 0 (empty) | 24.03 | 24.03 - 0 - 1 = **23.03 s** |
+
+E1 must first go up to 20 with R1 and only then come back for R2. So Insertion chooses E2. Nearest chooses E1, because floor 5 is nearer to 6 than floor 8. The sum of total times is 98.97 s with Nearest and 52.15 s with Insertion. Here R1 is not delayed; when others are delayed, their delay is part of the added time.
+
+Details:
+- The stops are planned by `plan_stops` below, so passengers who go to the same floor share a stop when they are in the same car.
+- If the new passenger calls after the doors at `src` are fully open, the plan has another door cycle there; its `door_close_s + door_open_s` counts for the new passenger and for everyone it delays.
+- A passenger who would be left behind by a full elevator calls again in the same elevator in this run (D20), so their delay counts too.
 - Chosen after the comparison with Nearest (D21, `results.md`). No learning and no tuning (D2).
 - The comparison is between these two, on the same scenarios and seed (UC-06). A comparison with the literature is outside Ex3 (the lecturer offered it for the course project, key points section 10).
-- Complexity: for each eligible elevator the model runs forward until its last passenger arrives, and plans the stops again at every stop and for every passenger left behind. So the cost grows faster than the number of passengers `P` who are assigned and not yet delivered: **MEASURED** (29/12/2026, one forward run of one elevator): 9.5 ms for 100, 48 ms for 200 and 294 ms for 400. In normal loads this is far below the 0.5 s of NFR-02; the limit is in `results.md`, "Known limitations".
+- Complexity: for each eligible elevator the model runs forward until its last passenger arrives, and plans the stops again at every stop and for every passenger left behind. So the cost grows faster than the number of passengers `P` who are assigned and not yet delivered. In normal loads the answer is far below the 0.5 s of NFR-02; the times and the limit are in `results.md`, "Known limitations".
 - Sources for the idea, **abstracts only, not read in full:** [Ansari et al.](https://www.atlantis-press.com/article/126029525.pdf), [arXiv 2208.08948](https://arxiv.org/pdf/2208.08948), [US8104585](https://patents.google.com/patent/US8104585). A KTH thesis reports that reinforcement learning did not help in a small building ([link](https://www.kth.se/social/files/588617c2f276547fe1dbf8d2/AJanssonKUgglaLingvall_dkand15.pdf), abstract only).
 
 **Stop-order rule (D7, D16): `plan_stops(position, direction, riders, waiting, blocked)`.** A pure function. The elevator keeps its riders and its waiting passengers and recomputes the stops from them after every change; no list of floors is edited. The result is the floors in order (`ElevatorState.queue`).
@@ -183,9 +203,9 @@ Invalid input stops the run or the generation before it starts (UC-03). So does 
 
 ## 7. Configuration
 The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments:
-- Run: `--config`, `--requests`, `--allocator` (`nearest` or `insertion`), `--speed`, `--gui`, `--out`. `--speed` is 1 to 1000, default 10, and has an effect only with `--gui`.
+- Run: `--config`, `--requests`, `--allocator` (`nearest`, `insertion` or `esp32`), `--board` (`usb:PORT` or `wifi:IP`; needed with `esp32` and only with it), `--speed`, `--gui`, `--out`. `--speed` is 1 to 1000, default 10, and has an effect only with `--gui`.
 - Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`, `day`), `--count`, `--out`. A separate command: `python -m elevator_sim.formats.generator`. The seed comes from the configuration.
-- Compare: `python -m elevator_sim.compare`, with `--config`, `--seeds`, `--patterns`, `--allocators`, `--count` and `--out` (a folder).
+- Compare: `python -m elevator_sim.compare`, with `--config`, `--seeds`, `--patterns`, `--allocators`, `--count` and `--out` (a folder). It writes `table.csv` (one row for each run) and `summary.csv` (one row for each pattern and allocator). The allocators are compared with the first one in the list; "arrives later" is defined in `results.md`.
 - Summary of a run that is already on the disk: `python -m elevator_sim.metrics`, with `--output` and `--requests`.
 
 ## 8. Rejected alternatives

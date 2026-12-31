@@ -9,7 +9,14 @@ The board runs Insertion, and the simulator stays on the PC (D1, D23). Tested on
 | `model/` | The contract's data classes without `dataclasses` |
 | `install.py` | Runs on the PC: copies these files and `src/elevator_sim/allocation/` to the board |
 
-From the repo folder, with `PYTHONPATH` set as in the main README (on macOS: `.venv/bin/python`, and a port like `/dev/cu.usbmodem1101`):
+**Only once, on a new board: install MicroPython.** Download `ESP32_GENERIC_S3` v1.29.0 from [micropython.org](https://micropython.org/download/ESP32_GENERIC_S3/). **The first command erases everything on the board.** If the board does not answer, unplug it, hold BOOT, plug it in and release; the port number can change. (These steps were not run again from this page.)
+```
+.venv\Scripts\python -m pip install esptool
+.venv\Scripts\python -m esptool --port COM8 erase-flash
+.venv\Scripts\python -m esptool --port COM8 write-flash 0 ESP32_GENERIC_S3-20260824-v1.29.0.bin
+```
+
+**Then, and after every change of the code.** From the repo folder, with `PYTHONPATH` set as in the main README (on macOS: `.venv/bin/python`, and a port like `/dev/cu.usbmodem1101`):
 ```
 .venv\Scripts\python -m pip install pyserial mpremote
 .venv\Scripts\python firmware/esp32/install.py --port COM8
