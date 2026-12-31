@@ -15,7 +15,7 @@ Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library a
 | CMP-05 Metrics | `metrics.py` | Reads `output.csv` and `requests.csv` |
 | CMP-06 GUI | `gui/` | `window.py` draws and is the only file that imports `tkinter`; `pace.py` has the speed and the pause |
 | CMP-07 Link | `comm/` | `link.py`: `Link` and `connect`. `channel.py`: `UsbChannel`, `WifiChannel` |
-| Board side of CMP-07 | `firmware/esp32/` | `server.py`, `wifi.py`, `main.py`, a small `model/` without `dataclasses`; `install.py` runs on the PC and copies them with `allocation/` |
+| Board side of CMP-07 | `firmware/esp32/` | `server.py`, `wifi.py`, `main.py`, a small `model/` without `dataclasses`; `install.py` runs on the PC and copies them with the files of `allocation/` that Insertion needs |
 | none (a script) | `compare.py` | Runs the Generator, the Simulator and Metrics for each seed, pattern and allocator, and writes the tables (UC-06) |
 | none (a script) | `gap.py` | Very small cases: tries every plan, and writes how far each allocator is from the best one |
 
@@ -84,7 +84,7 @@ classDiagram
 |---|---|---|
 | Single responsibility | Files, metrics, window, link and movement are in separate modules | `ElevatorModel` does several jobs: movement, stop order, correction from the reports, and the cost of Insertion. `Simulation` also measures the time of `allocate` |
 | Open/closed | A new allocator is one class and one line in `ALLOCATORS`; the Simulator does not change | The board's `server.py` always creates `InsertionAllocator` |
-| Liskov substitution | Nearest, Insertion and `Link` replace each other in the Simulator | There is no common type (D12), so a missing method is found only when the program runs |
+| Liskov substitution | Nearest, SCAN-ETA, Insertion and `Link` replace each other in the Simulator | There is no common type (D12), so a missing method is found only when the program runs |
 | Interface segregation | An allocator has two methods, `init` and `allocate` | The window gets the whole `Simulation`, and uses only `advance`, `snapshot`, `time_s` and `config` |
 | Dependency inversion | `Simulation` gets its allocator and `Link` its channel from outside; `allocation` imports only `model` (TC-26) | `Simulation` creates `EventLog` itself. `compare.py` takes the list of allocators from `__main__.py`; its own module would be cleaner |
 
@@ -127,11 +127,11 @@ E1 must first go up to 20 with R1 and only then come back for R2. So Insertion c
 - Chosen after the comparison with Nearest (D21, `results.md`). No learning and no tuning (D2).
 - The comparison is with Nearest and SCAN-ETA, on the same scenarios and seed (UC-06). A comparison with the literature is outside Ex3 (the lecturer offered it for the course project, key points section 10).
 - Complexity: for each eligible elevator the model runs forward until its last passenger arrives, and plans the stops again at every stop and for every passenger left behind. So the cost grows faster than the number of passengers `P` who are assigned and not yet delivered. In normal loads the answer is far below the 0.5 s of NFR-02; the times and the limit are in `results.md`, "Known limitations".
-- **Source: the ETD method.** R. Smith and R. Peters, "ETD Algorithm with Destination Dispatch and Booster Options", 2002 ([PDF](https://download.peters-research.com/library/ETD_Algorithm_with_Destination_Dispatch_and_Booster_Options.pdf); we read the description of the method, section 3). Its cost is the same as ours: the time to destination of the new passenger, plus the delay to every other passenger; the smallest cost wins. So the idea is not ours.
+- **Source: the ETD method.** R. Smith and R. Peters, "ETD Algorithm with Destination Dispatch and Booster Options", 2002 ([PDF](https://download.peters-research.com/library/ETD_Algorithm_with_Destination_Dispatch_and_Booster_Options.pdf); read in full; the method is in its section 3). Its cost is the same as ours: the time to destination of the new passenger, plus the delay to every other passenger; the smallest cost wins. So the idea is not ours.
 - **What we changed or added to fit this project:**
   - Only destination calls. ETD also handles up/down buttons, and estimates the unknown destinations.
   - The times come from our own elevator model, with the stop order of D7, and are corrected from `ElevatorState` (D18).
-  - A full elevator: the check "expected full" (D4), and a passenger left behind calls again in the same elevator (D20). The part of the paper that we read does not say how it handles this.
+  - A full elevator: the check "expected full" (D4), and a passenger left behind calls again in the same elevator (D20). The paper only says that a learned capacity factor helps to decide when to bypass a call because the elevator is full; it does not say what happens to a passenger left behind.
   - The same files run on the ESP32 (D23).
 
 **Allocator model (D18).** `allocation/elevator_model.py`, one `ElevatorModel` for each elevator. Nearest uses it only for "expected full" (D4). The allocator records each Response it gives, advances each elevator of its model (contract 8) to `request.time_s` with `plan_stops` and the mean boarding time, and then corrects it from `ElevatorState`, in this order:

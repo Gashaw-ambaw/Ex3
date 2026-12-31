@@ -7,7 +7,7 @@ The board runs Insertion, and the simulator stays on the PC (D1, D23). Tested on
 | `server.py` | One JSON line in, one JSON line out; one run at a time |
 | `wifi.py` | Joins the network and answers over TCP port 3333, next to USB |
 | `model/` | The contract's data classes without `dataclasses` |
-| `install.py` | Runs on the PC: copies these files and `src/elevator_sim/allocation/` to the board |
+| `install.py` | Runs on the PC: copies these files, and the files of `src/elevator_sim/allocation/` that Insertion needs, to the board |
 
 **Only once, on a new board: install MicroPython.** Download `ESP32_GENERIC_S3` v1.29.0 from [micropython.org](https://micropython.org/download/ESP32_GENERIC_S3/). **The first command erases everything on the board.** If the board does not answer, unplug it, hold BOOT, plug it in and release; the port number can change. (These steps were not run again from this page.)
 ```
