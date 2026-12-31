@@ -107,6 +107,13 @@ def format_table(rows: list[dict]) -> str:
     return "\n".join("  ".join(text.ljust(width) for text, width in zip(line, widths)).rstrip() for line in lines)
 
 
+def check_no_repeats(name: str, values: list) -> None:
+    """A value given twice would count its runs twice, or pair runs of different seeds."""
+    for value in values:
+        if values.count(value) > 1:
+            raise ValueError(f"{name}: {value} is given more than once")
+
+
 def main(argv: list[str] | None = None) -> None:
     """Command line. The tables are written only after all runs succeeded."""
     parser = argparse.ArgumentParser(prog="elevator_sim.compare", description="Compare allocators in one table.")
@@ -118,6 +125,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", type=Path, default=Path("out/compare"), help="folder, default: out/compare")
     args = parser.parse_args(argv)
     try:
+        check_no_repeats("--seeds", args.seeds)
+        check_no_repeats("--patterns", args.patterns)
+        check_no_repeats("--allocators", args.allocators)
         config = load_config(args.config)
         table, summary = args.out / "table.csv", args.out / "summary.csv"
         check_output(table, args.config)

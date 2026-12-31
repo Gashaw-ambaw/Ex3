@@ -132,3 +132,16 @@ def test_summary_cannot_be_written(tmp_path):
     with pytest.raises(SystemExit, match="error: "):
         compare(tmp_path, "--seeds", "1", "--count", "5")
     assert [path.name for path in tmp_path.iterdir()] == ["summary.csv"]
+
+
+@pytest.mark.parametrize("repeated", [
+    ["--allocators", "insertion", "nearest", "insertion"],
+    ["--seeds", "1", "7", "1"],
+    ["--patterns", "lunch", "lunch"],
+])
+def test_repeated_value_is_rejected(tmp_path, repeated):
+    """TC-56: a value given twice would count runs twice, or pair runs of different seeds."""
+    options = ["--seeds", "1", "7", "--patterns", "lunch", "--count", "5"]
+    with pytest.raises(SystemExit, match=f"error: {repeated[0]}: {repeated[-1]} is given more than once"):
+        compare(tmp_path, *options, *repeated)
+    assert list(tmp_path.iterdir()) == []
