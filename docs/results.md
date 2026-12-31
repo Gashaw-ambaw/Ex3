@@ -114,7 +114,7 @@ SCAN-ETA is a stronger competitor than Nearest (`edd.md` section 3). The same 20
 
 To compare directly with Insertion, add `--allocators insertion scan_eta` and another `--out` to the commands in "Experiment".
 
-**A change that did not help.** We also tried a price on a longer route in Insertion (`k` = 0.1, 0.25, 0.5, 1.0; 200 pairs for each, seeds 100-109): the best one (`k` = 0.25) was only 0.24% better on average, with a smaller sum in 94 of 200 pairs, below the 2% and 120 pairs that we required in advance, so Insertion stays unchanged. We also read about other methods and did not build them: a penalty for each extra stop ([Barney 2014](https://liftescalatorlibrary.org/paper_indexing/papers/00000073.pdf)) looked too weak at our load (an estimate, not measured), and learning, a free stop order ([KONE 2016](https://sal.aalto.fi/publications/pdf-files/ejor2016_public.pdf)) and a later assignment do not fit our contract or scope.
+**A change that did not help.** We also tried a price on a longer route in Insertion: the added time, plus a price for each second by which the elevator finishes later. The price is `k` x (passengers assigned and not yet delivered) / (number of elevators). We ran `k` = 0.1, 0.25, 0.5 and 1.0, 200 pairs for each, seeds 100-109; the code and the tables are not in the repo. The result: the best one (`k` = 0.25) was only 0.24% better on average, with a smaller sum in 94 of 200 pairs, below the 2% and 120 pairs that we required in advance, so Insertion stays unchanged. We also read about other methods and did not build them: a penalty for each extra stop ([Barney 2014](https://liftescalatorlibrary.org/paper_indexing/papers/00000073.pdf)) looked too weak at our load in four of the five buildings (an estimate, not measured; in `small_cars` it was larger, and the part of the paper that we read has no measured gain). Learning, a free stop order ([KONE 2016](https://sal.aalto.fi/publications/pdf-files/ejor2016_public.pdf)) and a later assignment do not fit our contract or scope.
 
 ## Gap to the best plan
 On very small cases we tried every plan (one elevator for each passenger) and took the smallest sum. There are 75 cases: 5 buildings, `morning`, `lunch` and `evening`, seeds 100 to 104. Each case is the 12 middle requests of 100. Mean gap / largest gap above the best plan:
@@ -132,14 +132,15 @@ Insertion reached the best plan in 17 of 75 cases, SCAN-ETA in 11 and Nearest in
 
 **Limits of this comparison:**
 - Only 12 passengers. The gap with 100 passengers is not known.
+- Each case starts with empty elevators at their start floors, although its 12 requests come from the busy middle of the 100.
 - The best plan knows all the future calls. An online method does not, so a gap of 0 is not a realistic target.
 - It is the best only among fixed plans with the stop order of our Simulator (D7). Another stop order may give a smaller sum.
 - `example` and `small_cars` have few plans (2 to 512), because E2 does not stop at every floor.
-- `small_cars` is `example` with fewer places, and 11 of its 15 cases give the same result, so "all" counts them twice (without them Insertion is 8.16%). In the best plan a passenger left behind stays with the same elevator; an allocator may choose another one.
+- `small_cars` is `example` with fewer places, and 11 of its 15 cases give the same best sum and the same Insertion sum, so "all" counts them twice (without them Insertion is 8.16%). In the best plan a passenger left behind stays with the same elevator; an allocator may choose another one.
 
-To repeat, for each building (all of it took 16.5 minutes, almost all for `tall`, `morning`):
+To repeat, with the row "all" (16.5 minutes, almost all for `tall`, `morning`):
 ```
-.venv/Scripts/python -m elevator_sim.gap --configs config/low.config.json --seeds 100 101 102 103 104 --patterns morning lunch evening --size 12 --out out/gap/low.csv
+.venv/Scripts/python -m elevator_sim.gap --configs config/example.config.json config/low.config.json config/identical.config.json config/tall.config.json config/small_cars.config.json --seeds 100 101 102 103 104 --patterns morning lunch evening --size 12 --out out/gap/all.csv
 ```
 
 ## Conclusions
