@@ -15,18 +15,18 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 | Contract | The schema, the 8 rules of contract 13, JSON round trip of every message, `requests.csv` format |
 | Scenario | A full run of the Simulator and of the Generator, and the checks on `output.csv` |
 | GUI | Automatic: the Snapshot data, and a smoke test that opens the window and skips when there is no display. Manual: a 3-line checklist for the drawing |
-| ESP | Automatic: the real board files run in a second process, with USB as a pipe and WiFi as TCP inside the computer; only `machine` and `network` are fake. By hand, on the real board: the same output, a second run, a lost network, a paused run |
+| ESP | Automatic: the real board files run in a second process, with USB as a pipe and WiFi as TCP inside the computer; only `machine` and `network` are fake. By hand, on the real board: the same output, a second run, a lost network, a paused run, a bad line |
 
 - **Lecture levels** (lecture 2a, Docs, slide 18): unit = Unit; integration and system = Contract and Scenario; acceptance = AC-1 to AC-8 (`std.md` section 3). The lectures do not define a format; this is our choice.
 - **Property test:** one test, `@pytest.mark.parametrize` over 20 seeds (our choice, not a measurement). For each passenger ASSIGN <= PICKUP <= DROPOFF; the load never exceeds `max_persons`; two runs give the same sum of times.
 - **Reference scenarios** (S1 by hand, with an assert; S2 and S3 generated and measured): `std.md` section 4 and D15.
-- **NFR-02:** a test checks that the Simulator measures and prints the mean and the longest `allocate` time. There is no assert on 0.5 s: it is the lecturer's example. Times on the ESP32: `results.md`. The measured value is in `results.md` and is compared by hand (`api.md` section 5).
+- **NFR-02:** a test checks that the Simulator measures and prints the mean and the longest `allocate` time and the number of calls above 0.5 s. There is no assert on 0.5 s: it is the lecturer's example. Times on the ESP32: `results.md`. The measured value is in `results.md` and is compared by hand (`api.md` section 5).
 - **CI** is not a level. It runs the same tests on another system (section 3).
 
 ## 3. Environment
 - Python 3.11 or newer (`pyproject.toml`). The developer or Claude Code runs the tests on Windows, and the CI runs them on Windows and macOS.
 - **CI (NFR-03):** GitHub Actions runs `pytest` on Windows and on macOS (`.github/workflows/test.yml`). The repo is public, and the standard runners are free for public repos ([GitHub docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). If the repo becomes private, this decision is checked again (the macOS cost for private repos is not verified). It has passed on both systems (NFR-03, **MEASURED**: `std.md` section 2).
-- **MEASURED** is a number from a run, written with date, command and system. **ESTIMATE** is any number without a run (0.5 s, the speed range, the number of tests before `std.md` is complete).
+- **MEASURED** is a number from a run, written with date, command and system. **ESTIMATE** is any number without a run (0.5 s, the speed range).
 - The result of each run is added to the run log in `std.md` section 2.
 
 ## 4. Entry and exit criteria

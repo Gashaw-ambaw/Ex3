@@ -26,7 +26,7 @@ classDiagram
     class Request { +request_id +time_s +src +dst }
     class Response { +request_id +elevator_id }
     class ElevatorState { +elevator_id +time_s +floor +queue +persons +load_kg }
-    class Simulation { +time_s +run(requests) EventLog +start(requests) +advance(until) bool +snapshot() Snapshot }
+    class Simulation { +time_s +log +max_allocate_s +mean_allocate_s +allocate_calls +slow_allocate_calls +run(requests) EventLog +start(requests) +advance(until) bool +snapshot() Snapshot }
     class Elevator { +spec +riders +waiting +direction +queue +next_event_s +add(passenger, t) +step(t) +position(t) +state(t) ElevatorState +snapshot(t) ElevatorSnapshot }
     class Passenger { +request_id +src +dst +boarding_s }
     class EventLog { +add(event, request, elevator, floor, t) +write_csv(path) }
@@ -34,7 +34,7 @@ classDiagram
     class ElevatorSnapshot { +elevator_id +floor +doors +persons +queue +waiting }
     class NearestAllocator { +init(config) +allocate(request, states) Response }
     class InsertionAllocator { +init(config) +allocate(request, states) Response }
-    class Link { +max_compute_ms +init(config) +allocate(request, states) Response +close() }
+    class Link { +max_compute_ms +mean_compute_ms +init(config) +allocate(request, states) Response +close() }
     class UsbChannel { +send(line) +receive(timeout_s) +close() }
     class WifiChannel { +send(line) +receive(timeout_s) +close() }
     class ElevatorModel { +spec +riders +waiting +direction +queue +phase +next_event_s +add(request, t) +update(t, state) +expected_full(request) bool +finish_sum(new) float +step() +persons() int }
@@ -69,7 +69,18 @@ classDiagram
   - **Times.** One window of 30 minutes, with a triangular distribution: few calls at the ends and the peak in the middle.
   - **`day`.** Morning, lunch and evening one after the other, 30 minutes each (90 minutes in all). Each gets a third of the count; what is left goes to the first ones (100 gives 34, 33, 33).
   - Only trips that one elevator can serve are drawn (contract 13 rule 6). Ids are `R1`, `R2`.. in time order; rows with equal times are sorted by id as text (contract 11, Q-6). Every random draw comes from the seed (C5).
-- **Review of SOLID:** after the code is written, without class hierarchies.
+
+**Review of SOLID (31/12/2026, by reading the code; nothing was changed).** No serious problem. The weak points are accepted for this size of project:
+
+| Principle | Good | Weak |
+|---|---|---|
+| Single responsibility | Files, metrics, window, link and movement are in separate modules | `ElevatorModel` does several jobs: movement, stop order, correction from the reports, and the cost of Insertion. `Simulation` also measures the time of `allocate` |
+| Open/closed | A new allocator is one class and one line in `ALLOCATORS`; the Simulator does not change | The board's `server.py` always creates `InsertionAllocator` |
+| Liskov substitution | Nearest, Insertion and `Link` replace each other in the Simulator | There is no common type (D12), so a missing method is found only when the program runs |
+| Interface segregation | An allocator has two methods, `init` and `allocate` | The window gets the whole `Simulation`, and uses only `advance`, `snapshot`, `time_s` and `config` |
+| Dependency inversion | `Simulation` gets its allocator and `Link` its channel from outside; `allocation` imports only `model` (TC-26) | `Simulation` creates `EventLog` itself. `compare.py` takes the list of allocators from `__main__.py`; its own module would be cleaner |
+
+Not part of SOLID, but the largest weak point: the movement and stop rules exist twice (D14), so a change must be made in both places. The tests of TC-20 compare the copies.
 
 ## 3. Allocation methods
 Interface: `init(config)` once, then `allocate(request, states) -> Response` (`api.md`). 
@@ -177,7 +188,7 @@ sequenceDiagram
 
 **Position and `floor`.** `Elevator.position(t)` is continuous; the GUI uses it. `ElevatorState.floor` is the last whole floor the elevator passed (contract 8). So the allocator estimates the position itself and does not trust `floor`.
 
-**Timing of `allocate` (NFR-02).** `Simulation` times each call with `time.perf_counter` and prints the maximum next to the Metrics summary (`api.md` section 5).
+**Timing of `allocate` (NFR-02).** `Simulation` times each call with `time.perf_counter` and prints the mean, the maximum and the number of calls above 0.5 s next to the Metrics summary (`api.md` section 5).
 
 **Clock (D13).** Next-event clock. Each elevator knows its own next event (arrival, doors open or doors closed), and the loop takes the earliest of these and the next request. There is no event list, so a change of target leaves no old event to remove. At equal times the request goes first (a passenger who calls as the doors become fully open boards), then the elevators in configuration order. The time jumps to the next event. So `output.csv` does not depend on the speed-up or on the GUI (NFR-01). **Speed-up affects only the GUI**: it sets how fast the GUI follows virtual time. With the GUI off the run is as fast as it can be (NFR-05).
 
