@@ -10,7 +10,7 @@ A PC simulator replays time-based requests and talks to the algorithm only throu
 
 **Result:** its sum of total times was smaller than with Nearest, the simple baseline, in 199 of 200 comparisons, and the mean total time was 15% to 67% smaller, depending on the building and the traffic (`docs/results.md`).
 
-**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, three allocators (Nearest, SCAN-ETA and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 607 tests.
+**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, three allocators (Nearest, SCAN-ETA and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 611 tests.
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too. The other files in `config/` are the buildings of `docs/results.md`.
 

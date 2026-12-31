@@ -1,12 +1,16 @@
 # Tests for the gap to the optimum (TC-59): all plans of a small case, and the methods against the best one.
 import csv
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from test_model import make_spec
 
 from elevator_sim.__main__ import ALLOCATORS
 from elevator_sim.formats.config_loader import load_config, load_requests
-from elevator_sim.gap import best_plan, main, middle, run_sum
+from elevator_sim.gap import FixedPlan, best_plan, case, main, middle, run_sum, summary_rows
+from elevator_sim.model.building import Building, SimulationConfig
+from elevator_sim.model.elevator import BoardingTime
 from elevator_sim.model.request import Request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +45,38 @@ def test_middle():
     assert middle(list(range(10)), 4) == [3, 4, 5, 6]
     with pytest.raises(ValueError, match="10"):
         middle(list(range(10)), 11)
+
+
+def test_gap_is_a_percent_of_the_best_plan(monkeypatch):
+    """S1 by hand (std.md section 4): Nearest 98.97 against the best 52.15 is 89.8% more. Insertion is the best."""
+    requests = load_requests(S1 / "requests.csv", load_config(S1 / "config.json"))
+    monkeypatch.setattr("elevator_sim.gap.generate_requests", lambda config, pattern, count: requests)
+    row = case(S1 / "config.json", "morning", 1, 2)
+    assert (row["best_sum_s"], row["nearest_sum_s"]) == ("52.15", "98.97")
+    assert float(row["nearest_gap_percent"]) == pytest.approx(89.8, abs=0.05)
+    assert row["insertion_gap_percent"] == "0.00"
+
+
+def test_summary_rows():
+    """By hand: gaps of 0, 30 and 6 in building A, and -1 in building B."""
+    gaps = [("A", 0), ("A", 30), ("A", 6), ("B", -1)]
+    rows = [{"config": config} | {f"{name}_gap_percent": f"{gap:.2f}" for name in ALLOCATORS} for config, gap in gaps]
+    summary = [tuple(row.values()) for row in summary_rows(rows) if row["allocator"] == "insertion"]
+    assert summary == [
+        # building, allocator, cases, mean, largest, at the best plan, below it
+        ("A", "insertion", 3, "12.00", "30.00", 1, 0),
+        ("B", "insertion", 1, "-1.00", "-1.00", 0, 1),
+        ("all", "insertion", 4, "8.75", "30.00", 1, 1),
+    ]
+
+
+@pytest.mark.parametrize("second, expected", [("E1", 16.62 + 45.85), ("E2", 16.62 + 16.62)])
+def test_who_is_left_behind_stays_in_the_plan(second, expected):
+    """TC-29: with one place, R2 is left behind and calls again as R2-2. The plan gives it the same elevator."""
+    spec = replace(make_spec(tuple(range(6))), max_persons=1, boarding_time_s=BoardingTime(1.2, 0, 0))
+    config = SimulationConfig(1, Building("B", spec.floors, (spec, replace(spec, id="E2"))))
+    requests = [Request("R1", 0.0, 0, 5), Request("R2", 0.0, 0, 5)]
+    assert run_sum(config, FixedPlan({"R1": "E1", "R2": second}), requests) == pytest.approx(expected, abs=0.015)
 
 
 def test_table(tmp_path, capsys):
