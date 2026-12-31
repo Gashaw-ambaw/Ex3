@@ -115,7 +115,7 @@ To repeat (`--count 300` for the extreme load in "Known limitations"; for WiFi u
 .venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/day300.csv --allocator insertion --out out/day300_insertion.csv
 ```
 - **The effect of the "expected full" check (D4) was not measured in a reproducible way,** so these results do not say how much it helps.
-- **Insertion gets slow when very many passengers wait.** The longest `allocate` was 38.5 ms with 300 `evening` requests in 30 minutes and 129 ms with 400 (`example`, seed 42, one PC). Many more calls may pass the 0.5 s of NFR-02. Why: `edd.md` section 3. To repeat (300 or 400):
+- **Insertion gets slow when very many passengers wait.** The longest `allocate` in 3 repeated runs was 31.1 ms with 300 `evening` requests in 30 minutes and 86.2 ms with 400 (`example`, seed 42, one PC with a low load). Many more calls may pass the 0.5 s of NFR-02. Why: `edd.md` section 3. To repeat (300 or 400):
 ```
 .venv/Scripts/python -m elevator_sim.compare --config config/example.config.json --seeds 42 --patterns evening --count 400 --allocators insertion --out out/p8/slow400
 ```
