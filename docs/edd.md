@@ -89,6 +89,36 @@ Not part of SOLID, but the largest weak point: the movement and stop rules exist
 ## 3. Allocation methods
 Interface: `init(config)` once, then `allocate(request, states) -> Response` (`api.md`). 
 
+**Smarter method: Insertion (D21).** In one sentence: give the passenger to the elevator where everyone together loses the least time. For each new request:
+1. Take the elevators that stop at `src` and at `dst`, without those expected to be full (D4).
+2. For each of them, run its model (the allocator model below, D18) forward **without** the new passenger, and add up the arrival times of the passengers it already has.
+3. Do the same **with** the new passenger.
+4. The difference, minus the time of the call, is the **added time**: the total time of the new passenger, plus the delay of all the others.
+5. Choose the elevator with the smallest added time. On a tie, the first in the configuration.
+6. The choice is final. Remember the passenger in the model of that elevator, for the next requests.
+
+**Example (scenario S1, `std.md` section 4).** Two equal elevators. E1 is at floor 5 and already has R1, from 5 to 20. E2 is empty at floor 8. At t = 1, R2 calls from 6 to 0.
+
+| Elevator | Sum without R2 | Sum with R2 | Added time |
+|---|---|---|---|
+| E1 | 29.12 (R1) | 29.12 + 70.85 = 99.97 | 99.97 - 29.12 - 1 = **69.85 s** |
+| E2 | 0 (empty) | 24.03 | 24.03 - 0 - 1 = **23.03 s** |
+
+E1 must first go up to 20 with R1 and only then come back for R2. So Insertion chooses E2. Nearest chooses E1, because floor 5 is nearer to 6 than floor 8. The sum of total times is 98.97 s with Nearest and 52.15 s with Insertion. Here R1 is not delayed; when others are delayed, their delay is part of the added time.
+
+**Eligible set.** `E_i` = elevators that stop at `src` and `dst` (srs section 1). From it, remove the elevators expected to be full when they arrive at `src` (D4). If none is left, use `E_i` (D4).
+
+**Nearest (FR-10).** Choose the eligible elevator whose current `floor` is nearest to `src`. On a tie, the first in the configuration. It ignores queues and time on purpose, so that the comparison in UC-06 means something.
+
+**Insertion, details.**
+- The stops are planned by `plan_stops` below, so passengers who go to the same floor share a stop when they are in the same car.
+- If the new passenger calls after the doors at `src` are fully open, the plan has another door cycle there; its `door_close_s + door_open_s` counts for the new passenger and for everyone it delays.
+- A passenger who would be left behind by a full elevator calls again in the same elevator in this run (D20), so their delay counts too.
+- Chosen after the comparison with Nearest (D21, `results.md`). No learning and no tuning (D2).
+- The comparison is between these two, on the same scenarios and seed (UC-06). A comparison with the literature is outside Ex3 (the lecturer offered it for the course project, key points section 10).
+- Complexity: for each eligible elevator the model runs forward until its last passenger arrives, and plans the stops again at every stop and for every passenger left behind. So the cost grows faster than the number of passengers `P` who are assigned and not yet delivered. In normal loads the answer is far below the 0.5 s of NFR-02; the times and the limit are in `results.md`, "Known limitations".
+- Sources for the idea, **abstracts only, not read in full:** [Ansari et al.](https://www.atlantis-press.com/article/126029525.pdf), [arXiv 2208.08948](https://arxiv.org/pdf/2208.08948), [US8104585](https://patents.google.com/patent/US8104585). A KTH thesis reports that reinforcement learning did not help in a small building ([link](https://www.kth.se/social/files/588617c2f276547fe1dbf8d2/AJanssonKUgglaLingvall_dkand15.pdf), abstract only).
+
 **Allocator model (D18).** `allocation/elevator_model.py`, one `ElevatorModel` for each elevator. Nearest uses it only for "expected full" (D4). The allocator records each Response it gives, advances each elevator of its model (contract 8) to `request.time_s` with `plan_stops` and the mean boarding time, and then corrects it from `ElevatorState`, in this order:
 1. `dst` not in `queue`: the passenger has left.
 2. Otherwise `src` not in `queue`: the passenger is no longer waiting. The model decides whether they are in the cabin or have left, because `dst` may be in the queue for someone else.
@@ -108,36 +138,6 @@ The model applies `max_persons`: a passenger who, by its computation, was on the
 **Expected full (D4).** On a copy of the model, add the new passenger and run forward until they board (there is a place) or are left behind (full). An elevator that is full after its doors opened at `src` is full without a run. The run always ends: with no next event, or after `6 * (passengers + 1) + 3` events (at most 2 stops for a passenger, 3 events for a stop), the answer is full. It does not know future calls: a later passenger who boards earlier on the way can take the place.
 
 The door state is an **estimate** (boarding times are random); an error changes only the quality of the choice. The model uses plain classes and no PC-only libraries, so it also runs on the board.
-
-**Eligible set.** `E_i` = elevators that stop at `src` and `dst` (srs section 1). From it, remove the elevators expected to be full when they arrive at `src` (D4). If none is left, use `E_i` (D4).
-
-**Nearest (FR-10).** Choose the eligible elevator whose current `floor` is nearest to `src`. On a tie, the first in the configuration. It ignores queues and time on purpose, so that the comparison in UC-06 means something.
-
-**Smarter method: Insertion (D21).** In one sentence: give the passenger to the elevator where everyone together loses the least time. For each new request:
-1. Take the elevators that stop at `src` and at `dst`, without those expected to be full (D4).
-2. For each of them, run its model forward **without** the new passenger, and add up the arrival times of the passengers it already has.
-3. Do the same **with** the new passenger.
-4. The difference, minus the time of the call, is the **added time**: the total time of the new passenger, plus the delay of all the others.
-5. Choose the elevator with the smallest added time. On a tie, the first in the configuration.
-6. The choice is final. Remember the passenger in the model of that elevator, for the next requests.
-
-**Example (scenario S1, `std.md` section 4).** Two equal elevators. E1 is at floor 5 and already has R1, from 5 to 20. E2 is empty at floor 8. At t = 1, R2 calls from 6 to 0.
-
-| Elevator | Sum without R2 | Sum with R2 | Added time |
-|---|---|---|---|
-| E1 | 29.12 (R1) | 29.12 + 70.85 = 99.97 | 99.97 - 29.12 - 1 = **69.85 s** |
-| E2 | 0 (empty) | 24.03 | 24.03 - 0 - 1 = **23.03 s** |
-
-E1 must first go up to 20 with R1 and only then come back for R2. So Insertion chooses E2. Nearest chooses E1, because floor 5 is nearer to 6 than floor 8. The sum of total times is 98.97 s with Nearest and 52.15 s with Insertion. Here R1 is not delayed; when others are delayed, their delay is part of the added time.
-
-Details:
-- The stops are planned by `plan_stops` below, so passengers who go to the same floor share a stop when they are in the same car.
-- If the new passenger calls after the doors at `src` are fully open, the plan has another door cycle there; its `door_close_s + door_open_s` counts for the new passenger and for everyone it delays.
-- A passenger who would be left behind by a full elevator calls again in the same elevator in this run (D20), so their delay counts too.
-- Chosen after the comparison with Nearest (D21, `results.md`). No learning and no tuning (D2).
-- The comparison is between these two, on the same scenarios and seed (UC-06). A comparison with the literature is outside Ex3 (the lecturer offered it for the course project, key points section 10).
-- Complexity: for each eligible elevator the model runs forward until its last passenger arrives, and plans the stops again at every stop and for every passenger left behind. So the cost grows faster than the number of passengers `P` who are assigned and not yet delivered. In normal loads the answer is far below the 0.5 s of NFR-02; the times and the limit are in `results.md`, "Known limitations".
-- Sources for the idea, **abstracts only, not read in full:** [Ansari et al.](https://www.atlantis-press.com/article/126029525.pdf), [arXiv 2208.08948](https://arxiv.org/pdf/2208.08948), [US8104585](https://patents.google.com/patent/US8104585). A KTH thesis reports that reinforcement learning did not help in a small building ([link](https://www.kth.se/social/files/588617c2f276547fe1dbf8d2/AJanssonKUgglaLingvall_dkand15.pdf), abstract only).
 
 **Stop-order rule (D7, D16): `plan_stops(position, direction, riders, waiting, blocked)`.** A pure function. The elevator keeps its riders and its waiting passengers and recomputes the stops from them after every change; no list of floors is edited. The result is the floors in order (`ElevatorState.queue`).
 - **`direction`** is the direction of motion (srs section 3). No riders and no calls: none, and the first call sets it (toward `src`; if the elevator stands at `src`, the passenger's direction). Empty cabin on the way to a pickup: toward the next stop. With riders: their direction.

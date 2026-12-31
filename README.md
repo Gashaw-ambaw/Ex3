@@ -6,9 +6,29 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). The same algorithm also runs on an ESP32 board, connected over WiFi, with USB as a backup.
 
+**Method:** Insertion gives each passenger to the elevator where everyone together loses the least time (`docs/edd.md` section 3).
+
+**Result:** its sum of total times was smaller than with Nearest, the simple baseline, in 199 of 200 comparisons, and the mean total time was 15% to 67% smaller, depending on the building and the traffic (`docs/results.md`).
+
 **Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 560 tests.
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too. The other files in `config/` are the buildings of `docs/results.md`.
+
+## Folders
+```
+config/            buildings (JSON)
+data/              sample requests and a saved Nearest output
+docs/              design documents, results, and the class contract (docs/contract/)
+firmware/esp32/    the board: server, WiFi, install script
+src/elevator_sim/  the PC program
+  model/           data classes of the contract
+  formats/         reads the inputs, generates requests, writes output.csv
+  sim/             the simulator: virtual time, elevators, doors
+  allocation/      Nearest and Insertion
+  comm/            the link to the board
+  gui/             the window
+tests/             pytest
+```
 
 ## Documents
 `docs/`: `sow.md`, `srs.md`, `use_cases.md`, `sdd.md`, `edd.md`, `api.md` (messages: `docs/contract/`), `stp.md`, `std.md`, `tools_report.md`, `decisions.md`, `results.md`. AI use is logged in `AI_USAGE.md`. "Key points" in the documents are my own notes from the lectures; they are not in the repo.
@@ -32,6 +52,12 @@ Each kind of item has a prefix and a running number, so one file can point to an
 Chain: A -> FR/NFR (the "Source" column in `srs.md`), then FR/NFR -> UC -> CMP -> TC (the table in `srs.md` section 8). Contract sections are cited as "contract 12"; roadmap steps are P1.2 and so on.
 
 ## Setup
+Get the code:
+```
+git clone https://github.com/Gashaw-ambaw/Ex3.git
+cd Ex3
+```
+
 Python 3.11 or newer. On Windows (PowerShell):
 
 ```powershell
