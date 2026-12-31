@@ -35,7 +35,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 3. The simulator sends the SimulationConfig to the allocator once, then starts virtual time. Requests with the same time are sent in `request_id` order (contract 11).
 4. At the time of each request the simulator sends it to the allocator (UC-02).
 5. Between requests the elevators move, doors open, and passengers board and exit. Each elevator orders its stops by FR-16. Boarding times come from the seed (FR-06).
-6. When all requests are served, the simulator writes `output.csv`, then runs Metrics (CMP-05) on it and shows the summary (FR-13), with the longest `allocate` time (NFR-02).
+6. When all requests are served, the simulator writes `output.csv`, then runs Metrics (CMP-05) on it and shows the summary (FR-13), with the mean and the longest `allocate` time and the number of calls above 0.5 s (NFR-02).
 
 **Alternative flows**
 - 2a. Input is invalid: UC-03; the run does not start.

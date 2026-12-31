@@ -28,6 +28,8 @@ class Link:
         self.channel = channel
         self.timeout_s = timeout_s
         self.max_compute_ms = 0.0  # the longest computing time on the board, without the link
+        self.mean_compute_ms = 0.0  # the mean of all answers so far
+        self._answers = 0
 
     def init(self, config: SimulationConfig) -> None:
         """Start a new run on the board."""
@@ -42,6 +44,8 @@ class Link:
             self.max_compute_ms = max(self.max_compute_ms, answer["compute_ms"])
         except (KeyError, TypeError):
             raise ValueError(f"bad answer from the board: {answer}") from None
+        self._answers += 1
+        self.mean_compute_ms += (answer["compute_ms"] - self.mean_compute_ms) / self._answers
         return response
 
     def close(self) -> None:

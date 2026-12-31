@@ -410,12 +410,13 @@ def test_model_follows_the_simulator(door_open_s, door_close_s, mean):
 
 
 def test_allocate_time_printed(tmp_path, capsys):
-    """TC-36: the summary and the longest `allocate` time are printed. The time itself is not checked (NFR-02)."""
+    """TC-36: the summary and the `allocate` times are printed. The times themselves are not checked (NFR-02)."""
     main(["--config", str(EXAMPLE), "--requests", str(SAMPLE), "--out", str(tmp_path / "output.csv")])
     printed = capsys.readouterr().out
     assert "288.11" in printed
     assert re.search(r"longest allocate time: \d+\.\d+ ms", printed)
     assert re.search(r"mean allocate time: \d+\.\d+ ms", printed)
+    assert re.search(r"allocate calls above 0\.5 s: \d+ of 5\n", printed)
 
 
 def test_longest_allocate_time(monkeypatch):
@@ -426,6 +427,17 @@ def test_longest_allocate_time(monkeypatch):
     simulation.run([Request("R1", 0, 0, 5), Request("R2", 1, 3, 4)])
     assert simulation.max_allocate_s == 0.5
     assert simulation.mean_allocate_s == 0.375
+
+
+def test_slow_allocate_calls(monkeypatch):
+    """Calls of 0.5 s and 0.75 s on a fake clock: only the second is above the limit. A new run starts from 0."""
+    ticks = iter([10.0, 10.5, 20.0, 20.75])
+    monkeypatch.setattr("elevator_sim.sim.engine.perf_counter", lambda: next(ticks))
+    simulation = Simulation(config_with(0), NearestAllocator())
+    simulation.run([Request("R1", 0, 0, 5), Request("R2", 1, 3, 4)])
+    assert (simulation.slow_allocate_calls, simulation.allocate_calls) == (1, 2)
+    simulation.start([])
+    assert (simulation.slow_allocate_calls, simulation.allocate_calls) == (0, 0)
 
 
 def test_mean_allocate_time_without_requests():

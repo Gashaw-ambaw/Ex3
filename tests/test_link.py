@@ -76,6 +76,14 @@ def test_debug_lines_do_not_mix_with_the_answer(capsys):
     assert captured.err.splitlines() == ["board: before", "board: an unfinished line", f"board: {fake}"]
 
 
+def test_mean_and_longest_compute_time():
+    link = one_answer(ANSWER, ANSWER.replace("2.5", "7.5"))
+    assert link.mean_compute_ms == 0.0
+    link.allocate(REQUEST, [])
+    link.allocate(REQUEST, [])
+    assert (link.mean_compute_ms, link.max_compute_ms) == (5.0, 7.5)
+
+
 def test_late_pong_is_skipped():
     """The PC may ask more than once if the board is ready, so one more pong can come after the start."""
     assert one_answer('@EX3 {"type": "pong", "token": "1"}', ANSWER).allocate(REQUEST, []) == Response("R1", "E1")
@@ -302,7 +310,9 @@ def test_board_run_writes_the_file(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "output.csv").exists()
     assert ports == ["COM99"]
     assert channel.closed
-    assert "longest compute time on the board: 2.500 ms" in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "mean compute time on the board: 2.500 ms" in printed
+    assert "longest compute time on the board: 2.500 ms" in printed
 
 
 @pytest.mark.parametrize("options, text", [

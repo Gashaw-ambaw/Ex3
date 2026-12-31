@@ -12,7 +12,7 @@ from .formats.config_loader import load_config, load_requests
 from .formats.output import check_output
 from .gui.pace import MAX_SPEED, MIN_SPEED
 from .metrics import format_summary, summarize
-from .sim.engine import Simulation
+from .sim.engine import ALLOCATE_LIMIT_S, Simulation
 
 ALLOCATORS = {"nearest": NearestAllocator, "insertion": InsertionAllocator}
 BOARD = "esp32"  # Insertion on the board. Not in ALLOCATORS, because it needs hardware
@@ -87,7 +87,10 @@ def main(argv: list[str] | None = None) -> None:
     print(format_summary(summary))
     print(f"mean allocate time: {simulation.mean_allocate_s * 1000:.3f} ms")
     print(f"longest allocate time: {simulation.max_allocate_s * 1000:.3f} ms")
+    slow, calls = simulation.slow_allocate_calls, simulation.allocate_calls
+    print(f"allocate calls above {ALLOCATE_LIMIT_S:g} s: {slow} of {calls}")
     if board:
+        print(f"mean compute time on the board: {board.mean_compute_ms:.3f} ms")
         print(f"longest compute time on the board: {board.max_compute_ms:.3f} ms")
 
 
