@@ -31,8 +31,23 @@ def board(tmp_path, monkeypatch):
     """Time runs faster: the PC shows every 0.1 s that it is there, and the board waits 1 s for it."""
     monkeypatch.setattr(channel_module, "BEAT_S", 0.1)
     board = wifi_board(tmp_path / "board")
-    yield board
-    board.stop()
+    try:
+        wait_until_listening(board)
+        yield board
+    finally:
+        board.stop()
+
+
+def wait_until_listening(board, wait_s=10):
+    """The board needs a moment to start its TCP server. Before that, a connection is refused."""
+    end = time.monotonic() + wait_s
+    while True:
+        try:
+            socket.create_connection(("127.0.0.1", board.port), 1).close()
+            return
+        except OSError:
+            assert time.monotonic() < end, "the board does not listen"
+            time.sleep(0.02)
 
 
 def usb_link(board):
