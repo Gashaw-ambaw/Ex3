@@ -10,8 +10,9 @@ from elevator_sim.comm.channel import UsbChannel
 class FakeSerial:
     """A port that gives its `parts` one by one. An exception in the list is raised."""
 
-    def __init__(self, port, baudrate, timeout, write_timeout):
+    def __init__(self, port, baudrate, timeout, write_timeout, exclusive=False):
         self.port, self.parts, self.written, self.closed = port, [], b"", False
+        self.exclusive = exclusive
 
     @property
     def in_waiting(self):
@@ -84,3 +85,8 @@ def test_no_pyserial(monkeypatch):
     monkeypatch.setitem(sys.modules, "serial", None)
     with pytest.raises(ValueError, match="pip install pyserial"):  # not an OSError: trying again does not help
         UsbChannel("COM99")
+
+
+def test_port_is_locked(usb):
+    """On macOS a second program could open the same port and mix the two runs. Windows always locks it."""
+    assert usb[1].exclusive is True

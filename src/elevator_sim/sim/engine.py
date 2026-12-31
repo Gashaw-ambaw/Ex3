@@ -39,6 +39,8 @@ class Simulation:
         self.log = EventLog()
         self.time_s = 0.0  # virtual time
         self.max_allocate_s = 0.0  # the longest `allocate` call, in real seconds (NFR-02)
+        self.mean_allocate_s = 0.0  # the mean of all calls so far
+        self._allocate_calls = 0
         self._pending: deque[Request] = deque()
         self._input_ids: set[str] = set()
         self._used_ids: set[str] = set()
@@ -54,7 +56,8 @@ class Simulation:
         self.elevators = [Elevator(spec) for spec in self.config.elevators]
         self.log = EventLog()
         self.time_s = 0.0
-        self.max_allocate_s = 0.0
+        self.max_allocate_s = self.mean_allocate_s = 0.0
+        self._allocate_calls = 0
         self._input_ids = {request.request_id for request in requests}
         self._used_ids = set(self._input_ids)
         self.allocator.init(self.config)
@@ -99,7 +102,10 @@ class Simulation:
             response = self.allocator.allocate(request, states)
         except Exception as error:
             raise ValueError(f"request {request.request_id}: the allocator failed: {error!r}") from error
-        self.max_allocate_s = max(self.max_allocate_s, perf_counter() - started)
+        seconds = perf_counter() - started
+        self.max_allocate_s = max(self.max_allocate_s, seconds)
+        self._allocate_calls += 1
+        self.mean_allocate_s += (seconds - self.mean_allocate_s) / self._allocate_calls
         check_response_floors(self.config, request, response)
         elevator = next(e for e in self.elevators if e.spec.id == response.elevator_id)
         boarding_s = boarding_time(self.config.seed, request.request_id, elevator.spec)

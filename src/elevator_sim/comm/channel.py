@@ -39,7 +39,8 @@ class UsbChannel(_LineChannel):
             import serial
         except ImportError:
             raise ValueError("--board usb needs pyserial: python -m pip install pyserial") from None
-        self._serial = serial.Serial(port, BAUD_RATE, timeout=POLL_S, write_timeout=WRITE_S)
+        # exclusive: on macOS and Linux two programs could open the same port, and their runs would mix
+        self._serial = serial.Serial(port, BAUD_RATE, timeout=POLL_S, write_timeout=WRITE_S, exclusive=True)
 
     def send(self, line: str) -> None:
         """Send one line."""

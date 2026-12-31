@@ -85,6 +85,7 @@ def main(argv: list[str] | None = None) -> None:
             board.close()
     print(f"{len(requests)} requests, {len(log.rows)} rows written to {args.out}")
     print(format_summary(summary))
+    print(f"mean allocate time: {simulation.mean_allocate_s * 1000:.3f} ms")
     print(f"longest allocate time: {simulation.max_allocate_s * 1000:.3f} ms")
     if board:
         print(f"longest compute time on the board: {board.max_compute_ms:.3f} ms")

@@ -142,9 +142,11 @@ class SpyAllocator(NearestAllocator):
 
 def test_message_order():
     """TC-28: init once, then each request at its time with one state per elevator, in configuration order."""
-    config, spy = config_with(0, 10), SpyAllocator()
+    config, spy, clock = config_with(0, 10), SpyAllocator(), []
     requests = [Request("R3", 9.0, 3, 8), Request("R2", 1.0, 0, 5), Request("R10", 1.0, 0, 5)]
-    run(config, *requests, allocator=spy)
+    simulation, allocate = Simulation(config, spy), spy.allocate
+    spy.allocate = lambda *message: (clock.append(simulation.time_s), allocate(*message))[1]
+    simulation.run(requests)
     assert spy.calls[0] == ("init", config)
     assert [request.request_id for request, _ in spy.calls[1:]] == ["R10", "R2", "R3"]
     for request, states in spy.calls[1:]:
@@ -152,6 +154,9 @@ def test_message_order():
     # The states are current: R2 sees the queue that R10 made.
     assert spy.calls[1][1][0].queue == ()
     assert spy.calls[2][1][0].queue == (0, 5)
+    # No request is sent early: the virtual clock is at the call, and E1 has already left floor 0 when R3 calls.
+    assert clock == [1.0, 1.0, 9.0]
+    assert spy.calls[3][1][0].queue == (5,)
 
 
 def test_request_comes_before_an_elevator_event_at_the_same_time():
@@ -410,15 +415,23 @@ def test_allocate_time_printed(tmp_path, capsys):
     printed = capsys.readouterr().out
     assert "288.11" in printed
     assert re.search(r"longest allocate time: \d+\.\d+ ms", printed)
+    assert re.search(r"mean allocate time: \d+\.\d+ ms", printed)
 
 
 def test_longest_allocate_time(monkeypatch):
-    """Two calls, of 0.25 s and 0.5 s on a fake clock: the longest one is kept."""
+    """Two calls, of 0.25 s and 0.5 s on a fake clock: the longest one and the mean."""
     ticks = iter([10.0, 10.25, 20.0, 20.5])
     monkeypatch.setattr("elevator_sim.sim.engine.perf_counter", lambda: next(ticks))
     simulation = Simulation(config_with(0), NearestAllocator())
     simulation.run([Request("R1", 0, 0, 5), Request("R2", 1, 3, 4)])
     assert simulation.max_allocate_s == 0.5
+    assert simulation.mean_allocate_s == 0.375
+
+
+def test_mean_allocate_time_without_requests():
+    simulation = Simulation(config_with(0), NearestAllocator())
+    simulation.run([])
+    assert simulation.mean_allocate_s == 0.0
 
 
 def test_no_gui_import(tmp_path):

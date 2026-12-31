@@ -49,7 +49,7 @@ Any object with these two methods is an allocator (no base class). `NearestAlloc
 Why: the allocator remembers its earlier choices, so two runs at the same time would mix.
 
 ## 5. Timing
-- NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the maximum next to the Metrics summary. Metrics reads `output.csv` and `requests.csv`, which have no computing times. It is not enforced on a PC.
+- NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the mean and the maximum next to the Metrics summary. Metrics reads `output.csv` and `requests.csv`, which have no computing times. It is not enforced on a PC.
 - With the Link, the measured time includes the link; the times are in `results.md`.
 
 ## 6. Errors
