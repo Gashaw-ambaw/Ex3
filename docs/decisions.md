@@ -51,3 +51,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: one source for the algorithm; on the board all measured choices equal the PC's, and over USB the worst time for `evening` 100 was 118 ms with the link and 101 ms without it (31/12). The limits: `results.md`.
 - D24. Out-of-service elevators are out of scope (Q-2).
   Why: `ElevatorState` in the class contract has no field for it.
+- D25. SCAN-ETA (SCAN stop order with an ETA choice) is a second competitor; Insertion stays the smarter allocator.
+  Why: Nearest is simple on purpose; Insertion had a smaller sum than SCAN-ETA in 173 of 200 pairs.
