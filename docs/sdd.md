@@ -1,6 +1,6 @@
 # Software Design Description (SDD)
 
-The architecture of the whole system: which components exist, what each one does, and what crosses the borders between them. Status: DRAFT (P3). IDs `FR-xx`, `NFR-xx`, `Q-n` are in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Classes and formulas are in `edd.md`; message order is in `api.md`.
+The architecture of the whole system: which components exist, what each one does, and what crosses the borders between them. Status: final (31/12/2026). IDs `FR-xx`, `NFR-xx`, `Q-n` are in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Classes and formulas are in `edd.md`; message order is in `api.md`.
 
 ## 1. Architecture overview
 Seven components (CMP-01..07) and one shared package, `model`. `model` holds the contract types (`Request`, `Response`, `ElevatorState`, the elevator spec). It has no logic, so it is not a component. Every component may import it.
@@ -29,7 +29,7 @@ The Simulator talks to one Allocator interface. Behind it is either CMP-04 on th
 | CMP-03 | Simulator | Runs virtual time (the speed-up only sets the pace of the GUI); moves elevators; draws boarding times from the seed; sends each Request at its time only; checks each Response and times it (NFR-02); orders the stops (D7); writes `output.csv`, then calls CMP-05 on it to show the summary (UC-01) | Choose an elevator | FR-04..09, FR-12, FR-16, FR-17, NFR-01, NFR-05 |
 | CMP-04 | Allocator | Gets `SimulationConfig` once, then Requests and ElevatorState; returns a Response. Nearest first, then one smarter method. Keeps its own model of each elevator and corrects it from each ElevatorState | Import the Simulator; use randomness; read or write files | FR-10, FR-11, NFR-02, NFR-04 |
 | CMP-05 | Metrics | Reads `output.csv` and `requests.csv` (to tell a repeated request from an original one) and computes the sum of total times, mean wait, mean ride, mean and maximum total time, maximum wait, the number of repeated requests and the passengers served by each elevator. A repeated request is grouped with the first one (Q-1). Works on any valid `output.csv`; repeated requests are grouped only if their ids follow Q-1 | Run a simulation | FR-13 |
-| CMP-06 | GUI | Draws the floors and the elevators from the Simulator's snapshot as time runs (D10). Sets the pace of the view: speed and pause (D22) | Change the events, their order or the output. A pause only holds the view; closing the window does not cancel the run | FR-14 |
+| CMP-06 | GUI | Draws the floors and the elevators from the Simulator's snapshot as time runs (D10). Sets the pace of the view: speed-up and pause (D22) | Change the events, their order or the output. A pause only holds the view; closing the window does not cancel the run | FR-04, FR-14, NFR-05 |
 | CMP-07 | Link | Looks like an Allocator to the Simulator; turns each message into JSON (contract), sends it to the ESP32 and returns the Response | Choose an elevator, also when the board fails: then the run stops | FR-15 |
 
 Writing `output.csv` is part of CMP-03: only the Simulator knows what happened.
@@ -60,7 +60,7 @@ A test sends every message through JSON and back, and checks it against the sche
 | Where | What runs |
 |---|---|
 | PC | CMP-01, CMP-02, CMP-03, CMP-05, CMP-06, CMP-07, and CMP-04 when not on the board |
-| ESP32 | CMP-04 only, with the `model` types. Gets `SimulationConfig` once at the start |
+| ESP32 | CMP-04 with a small version of `model`, and the board side of CMP-07: a server that reads the messages over USB and WiFi. Gets `SimulationConfig` once at the start of each run |
 
 All components run on Windows and macOS (NFR-03). The board runs MicroPython (D23) and is connected over WiFi or USB. CMP-04 uses no outside libraries and only the contract messages, so the same files run on both.
 

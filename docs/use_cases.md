@@ -1,6 +1,6 @@
 # Use Cases
 
-How users and components interact with the system. One goal each. Status: DRAFT (P2, P4). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`; `CMP-nn` are in `sdd.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
+How users and components interact with the system. One goal each. Status: final (31/12/2026). IDs `FR-xx`, `NFR-xx` and `Q-n` are in `srs.md`; `D1`, `D2`... are in `decisions.md`; `CMP-nn` are in `sdd.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## Actors
 | Actor | Role |

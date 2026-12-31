@@ -1,6 +1,6 @@
 # Software Test Description (STD)
 
-The exact tests: steps, expected results and actual results. The strategy is in `stp.md`. Status: DRAFT (P6). IDs: `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `AC-n` in `sow.md`; `D1`.. in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
+The exact tests: steps, expected results and actual results. The strategy is in `stp.md`. Status: final (31/12/2026). IDs: `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `AC-n` in `sow.md`; `D1`.. in `decisions.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## 1. Test cases
 "Verifies" lists FR, NFR or C5 only; FR to use case to component is in `srs.md` section 8. Automation is the pytest file and test name. Actual results are in section 2, not here. "Pre" is "none" unless written.
@@ -62,7 +62,7 @@ The exact tests: steps, expected results and actual results. The strategy is in 
 | TC-53 | A paused run keeps the board | FR-15, FR-14 | ESP | A WiFi run in the middle | Stop asking for longer than the board's limit for silence (by hand: pause the window for 3 minutes), then go on | Another run gets "busy" meanwhile; the paused run ends with the right rows | `test_wifi.py::test_paused_run_keeps_the_board`; by hand on the board |
 | TC-54 | USB without WiFi, and no secret is shown | FR-15 | ESP | none | A board with no `wifi.json`, a broken one, a wrong password, no network. Ask for the address, and run over USB | The run over USB gives the right rows. The state says why there is no address. The network's name and password are in no output | `test_wifi.py::test_usb_works_and_no_secret_gets_out`, `test_bad_wifi_file_is_not_copied` |
 | TC-55 | The buildings of the results | FR-01, FR-03 | Contract | none | Load every file in `config/`, and generate 100 requests for each pattern | All are valid; `identical` has equal elevators; the elevators of `small_cars` differ from those of `example` only in `max_persons` | `test_configs.py` |
-| TC-56 | Comparison of two allocators | FR-11 | Scenario | none | Values by hand; a run with repeated requests; one allocator | The percent of passengers who arrive later and the longest delay; the means over the seeds; nothing to compare with one allocator | `test_compare.py::test_later_than`, `test_table_compares_with_the_first_allocator`, `test_mean_rows`, `test_one_allocator_has_nothing_to_compare`; `test_metrics.py::test_total_times` |
+| TC-56 | Comparison of two allocators | FR-11 | Scenario | none | Values by hand; a run with repeated requests; one allocator; an allocator, a seed or a pattern given twice | The percent of passengers who arrive later and the longest delay; the means over the seeds; nothing to compare with one allocator; a value given twice is an error before the runs | `test_compare.py::test_later_than`, `test_table_compares_with_the_first_allocator`, `test_mean_rows`, `test_one_allocator_has_nothing_to_compare`, `test_repeated_value_is_rejected`; `test_metrics.py::test_total_times` |
 | TC-57 | A bad line does not stop the board | FR-15 | ESP | A run on the board, over USB and over WiFi | Send bytes that are not UTF-8, alone and inside a message; then the next request | An `error` answer to the bad line; the next request of the same run is answered | `test_wifi.py::test_bad_bytes_get_an_error`; by hand on the board, over USB |
 
 **Tests that no row names.** They check details of the same requirements:
@@ -105,6 +105,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 30/12/2026 | GitHub Actions, `windows-latest` and `macos-15-intel`, Python 3.11 | `python -m pytest -q` | Both jobs passed | MEASURED (commit `3ad0e28`) | TC-42, the first run with the WiFi tests. No board |
 | 31/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in parts at the same time | 556 passed, 1 skipped | MEASURED (longest part 59.54 s), before the commit | After P8 and the board fix: also TC-55 to TC-57. Skipped: the symbolic link of TC-49. Run by Claude Code |
 | 31/12/2026 | Windows 11, `.venv`, ESP32-S3-Zero, USB only | `python -m elevator_sim ... --allocator esp32 --board usb:COM8`: the sample, `evening` 100 and 300, and the four patterns on `identical` | TC-43 and TC-57 passed over USB | Manual, after the board fix | Every `output.csv` is byte-identical to the PC run. Bytes that are not UTF-8 stopped the old version of the board's server; the fixed one answers `error` and goes on. WiFi was not run on the real board after the fix. Times: `results.md`. Run by Claude Code |
+| 31/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in four parts at the same time | 559 passed, 1 skipped | MEASURED (longest part 36.13 s), before the commit | After `compare.py` rejects a value given twice (TC-56). Skipped: the symbolic link of TC-49. Run by Claude Code |
 
 ## 3. Acceptance criteria
 | AC | Tests |

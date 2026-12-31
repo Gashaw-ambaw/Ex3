@@ -1,6 +1,6 @@
 # API Documentation
 
-How a component calls another. The messages are defined in `docs/contract/CONTRACT.md`; they are not copied here. Status: DRAFT (P5). IDs: `CMP-nn` in `sdd.md`, `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`, `D1`.. in `decisions.md`. Classes and formulas: `edd.md`.
+How a component calls another. The messages are defined in `docs/contract/CONTRACT.md`; they are not copied here. Status: final (31/12/2026). IDs: `CMP-nn` in `sdd.md`, `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`, `D1`.. in `decisions.md`. Classes and formulas: `edd.md`.
 
 ## 1. Messages
 | ID | Message | Contract | From -> to | When |

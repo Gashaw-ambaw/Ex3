@@ -35,11 +35,11 @@ The system has three parts:
 - Buttons inside the cabin (the destination cannot change after boarding).
 - Identifying passengers or the weight of each passenger.
 - More than one building, and 3D.
-- Out-of-service elevators (the contract has no field for it).
+- Out-of-service elevators (the contract has no field for it; `srs.md`, Q-2).
 - Learning-based allocation.
 
 ## 4. Milestones
-All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submission is 5/1; 6/1 is a reserve. ESP32 is planned for 30/12-2/1.
+All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submission is 5/1; 6/1 is a reserve. The ESP32 part (A11) was done on 30/12-31/12, during P7.
 
 | Phase | Result | Date |
 |---|---|---|
@@ -55,7 +55,7 @@ All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submiss
 | Reserve | Slip buffer | 6/1 |
 
 ## 5. Acceptance criteria
-**DRAFT.** Refined after the SRS. The exact tests are in `std.md`.
+The exact tests are in `std.md`.
 - AC-1. The simulator reads `requests.csv` and writes `output.csv` in the contract format.
 - AC-2. The same configuration and the same seed give exactly the same output, and the same requests from the generator. Random values are drawn only in the simulator and the generator.
 - AC-3. A configuration or a request that breaks the contract (schema or the section 13 rules) is rejected.
@@ -74,4 +74,4 @@ All dates are ESTIMATE. The deadline is 7 January 2027 at 00:00. Planned submiss
 - The assignment's Q&A points to a course repo with JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Checked 21/12: it holds only a README about folder names, with no formats or benchmarks.
 
 **Risks**
-None recorded yet. Only important risks are added here, when they appear (what, effect, response).
+The known risks are in `stp.md` section 6.

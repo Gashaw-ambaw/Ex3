@@ -1,6 +1,6 @@
 # Engineering Design Document (EDD)
 
-How each component is built. Status: DRAFT (P4). IDs: `CMP-nn` in `sdd.md`; `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`; `MSG-nn` in `api.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Message order and the Python interface are in `api.md`.
+How each component is built. Status: final (31/12/2026). IDs: `CMP-nn` in `sdd.md`; `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `UC-xx` in `use_cases.md`; `D1`.. in `decisions.md`; `MSG-nn` in `api.md`. "contract n" means section n of `docs/contract/CONTRACT.md`. Message order and the Python interface are in `api.md`.
 
 ## 1. Scope and stack
 Python 3.11 or newer (`pyproject.toml`). CMP-04 uses only the standard library and `model`, so the same files run on the board (`sdd.md` section 5). Libraries: `jsonschema` (schema check), `pytest` (tests), `tkinter` (GUI, in the standard library). From the standard library: `random`, `csv`, `json`, `pathlib`. Details and rejected tools: `tools_report.md`.
@@ -27,11 +27,13 @@ classDiagram
     class Response { +request_id +elevator_id }
     class ElevatorState { +elevator_id +time_s +floor +queue +persons +load_kg }
     class Simulation { +time_s +log +max_allocate_s +mean_allocate_s +allocate_calls +slow_allocate_calls +run(requests) EventLog +start(requests) +advance(until) bool +snapshot() Snapshot }
-    class Elevator { +spec +riders +waiting +direction +queue +next_event_s +add(passenger, t) +step(t) +position(t) +state(t) ElevatorState +snapshot(t) ElevatorSnapshot }
+    class Elevator { +spec +riders +waiting +direction +queue +phase +next_event_s +add(passenger, t) +step(t) +position(t) +state(t) ElevatorState +snapshot(t) ElevatorSnapshot }
     class Passenger { +request_id +src +dst +boarding_s }
     class EventLog { +add(event, request, elevator, floor, t) +write_csv(path) }
     class Snapshot { +time_s +elevators }
     class ElevatorSnapshot { +elevator_id +floor +doors +persons +queue +waiting }
+    class Window { +simulation +pace }
+    class Pace { +speed +paused +virtual_s(real_s) float +toggle_pause() +faster() +slower() }
     class NearestAllocator { +init(config) +allocate(request, states) Response }
     class InsertionAllocator { +init(config) +allocate(request, states) Response }
     class Link { +max_compute_ms +mean_compute_ms +init(config) +allocate(request, states) Response +close() }
@@ -42,6 +44,8 @@ classDiagram
     Simulation --> EventLog
     Simulation ..> Snapshot
     Snapshot --> ElevatorSnapshot
+    Window --> Simulation : advance, snapshot
+    Window --> Pace
     Elevator --> ElevatorSpec
     Elevator --> Passenger
     Simulation ..> NearestAllocator : any allocator
@@ -60,7 +64,7 @@ classDiagram
 - **`Snapshot`**: data only: time and, for each elevator, floor (continuous), door state (`closed`, `opening`, or `open` until they are closed again), passengers, queue, and the floors of the passengers who wait for it. It is read by the GUI (D10) and is not a contract message.
 - **Allocators**: `NearestAllocator` and `InsertionAllocator` (section 3). Both have the same two methods and no base class (duck typing, `api.md`).
 - **`Link`** has the same two methods, and sends each call to the board as one line (`api.md` section 4). On the board, `Server` answers the lines with `InsertionAllocator` and lets one run in at a time, and `Wifi` joins the network and gives it the lines of each TCP connection, in its own thread.
-- **Functions, not classes**: `load_config(path)`, `load_requests(path, config)`, `generate_requests(config, pattern, count)`, `check_output(path, *inputs)`, `summarize(output_csv, requests_csv)`, `format_summary(summary)`, `original_id(request_id, input_ids)`, `travel_time(d, v, a)`, `stop_time`, `boarding_time`, `plan_stops(position, direction, riders, waiting, blocked)`.
+- **Functions, not classes**: `load_config(path)`, `load_requests(path, config)`, `generate_requests(config, pattern, count)`, `write_requests(path, requests)`, `check_output(path, *inputs)`, `summarize(output_csv, requests_csv)`, `format_summary(summary)`, `original_id(request_id, input_ids)`, `travel_time(d, v, a)`, `stop_time`, `boarding_time`, `plan_stops(position, direction, riders, waiting, blocked)`.
 - **Repeated requests in Metrics (Q-1).** A repeated request has the id of the first one plus a suffix: `R5`, then `R5-2`, `R5-3`. A retry id is always built from the original id and skips ids already taken: if the input has another passenger `R2-2`, the retry of `R2` is `R2-3`, and the retry of `R2-2` is `R2-2-2`. Metrics reads `requests.csv` too (`original_id`): an id in it is an original passenger; any other id is a retry, and its original is the id without the last `-n`. It counts from the first ASSIGN to the last DROPOFF, so the wasted time stays in the objective. This is our rule and not in the contract, so an `output.csv` of another simulator may name its retries in another way and be grouped wrongly.
 - **Metrics (CMP-05):** the measures are defined in FR-13 and the grouping in Q-1. `R5` has no DROPOFF of its own: it is grouped with `R5-2`. `summarize` returns a plain dict, and `format_summary` makes the text, so a script can compare many runs (P8). A passenger without a DROPOFF is an error: a sum without them would look better than it is. An elevator is listed only if it has a row in `output.csv`, because Metrics does not read the configuration.
 - **Generator (CMP-01):** the lecturer asks for realistic patterns such as a morning, a lunch and an evening peak (FR-03). All the numbers here are **our choice**, with no source:
@@ -216,7 +220,7 @@ Invalid input stops the run or the generation before it starts (UC-03). So does 
 The configuration file is the contract JSON, and nothing else: no extra keys (contract 2). Run settings are command-line arguments:
 - Run: `--config`, `--requests`, `--allocator` (`nearest`, `insertion` or `esp32`), `--board` (`usb:PORT` or `wifi:IP`; needed with `esp32` and only with it), `--speed`, `--gui`, `--out`. `--speed` is 1 to 1000, default 10, and has an effect only with `--gui`.
 - Generate: `--config`, `--pattern` (`morning`, `lunch`, `evening`, `day`), `--count`, `--out`. A separate command: `python -m elevator_sim.formats.generator`. The seed comes from the configuration.
-- Compare: `python -m elevator_sim.compare`, with `--config`, `--seeds`, `--patterns`, `--allocators`, `--count` and `--out` (a folder). It writes `table.csv` (one row for each run) and `summary.csv` (one row for each pattern and allocator). The allocators are compared with the first one in the list; "arrives later" is defined in `results.md`.
+- Compare: `python -m elevator_sim.compare`, with `--config`, `--seeds`, `--patterns`, `--allocators`, `--count` and `--out` (a folder). It writes `table.csv` (one row for each run) and `summary.csv` (one row for each pattern and allocator). A value given twice is an error. The allocators are compared with the first one in the list; "arrives later" is defined in `results.md`.
 - Summary of a run that is already on the disk: `python -m elevator_sim.metrics`, with `--output` and `--requests`.
 
 ## 8. Rejected alternatives

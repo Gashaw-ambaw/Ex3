@@ -123,3 +123,10 @@ To repeat (`--count 300` for the extreme load in "Known limitations"; for WiFi u
 - **The board was about 11% slower on 31/12 than on 30/12, cause not verified.** In the first 223 calls of the same run, the computing time was 254 ms on average and 769 ms at worst on 30/12, and 284 and 856 ms on 31/12. Both come from one-time test scripts, not from a command here.
 - **One slow USB run.** A run of `evening` 100 took 11.3 s, seen once on 30/12/2026: same output, cause unknown, not reproduced.
 - **The window may be wider than the screen** in a building with many elevators, and it cannot be resized. From 4 elevators, waiting passengers are shown as a number without figures. The run and `output.csv` do not depend on this.
+- **A stop of a full elevator may have no row of its own.** If nobody boards or leaves, `output.csv` has only the ASSIGN of the repeated request, and it may name another elevator (`srs.md` section 3).
+- **The board computes with 32-bit floats,** and the PC with 64-bit. The choices were the same up to a virtual time of about 5238 s. For much longer runs they may differ; not checked.
+- **A very large building does not work over WiFi.** The board closes the connection on a message above 16 KB. The configuration of `tall` is about 1.7 KB, but 30 elevators with 100 floors each need about 20 KB. USB has no such limit in our code.
+- **Three rare problems, known and not fixed:**
+  - A Ctrl+C byte, or an endless line, on USB may stop the board's server until a reset. From reading the code; not tested on the board.
+  - An id with an emoji may come back changed from the board, and then the run stops with an error. Not tested on the board.
+  - If the printed text goes to a file and an elevator id has letters that the system's code page does not have, the program ends with an error instead of the summary. `output.csv` is already written.

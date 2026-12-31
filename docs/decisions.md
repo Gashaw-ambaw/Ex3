@@ -49,3 +49,5 @@ Settled decisions only, two lines each (what and why). Only architecture, design
   Why: one loop for both, so the GUI cannot change `output.csv` (NFR-01).
 - D23. The board runs MicroPython at 240 MHz with the same `allocation/` files; the link is USB first, then WiFi, with the same JSON lines.
   Why: one source for the algorithm; on the board all measured choices equal the PC's, and over USB the worst time for `evening` 100 was 118 ms with the link and 101 ms without it (31/12). The limits: `results.md`.
+- D24. Out-of-service elevators are out of scope (Q-2).
+  Why: `ElevatorState` in the class contract has no field for it.

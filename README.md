@@ -6,7 +6,7 @@ The goal is to minimize the total time of all requests (from the call until the 
 A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
 (`docs/contract/CONTRACT.md`). The same algorithm also runs on an ESP32 board, connected over WiFi, with USB as a backup.
 
-**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 557 tests.
+**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 560 tests.
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too. The other files in `config/` are the buildings of `docs/results.md`.
 
@@ -22,13 +22,14 @@ Each kind of item has a prefix and a running number, so one file can point to an
 | AC-1.. | acceptance criteria | `sow.md` section 5 |
 | D1.. | decisions | `decisions.md` |
 | FR-01.., NFR-01.. | requirements | `srs.md` |
-| Q-1.. | open questions | `srs.md` section 7 |
+| C1-C5 | constraints of the optimization problem | `srs.md` section 1 |
+| Q-1.. | questions, all closed | `srs.md` section 7 |
 | UC-01.. | use cases | `use_cases.md` |
 | CMP-01.. | components | `sdd.md` |
 | MSG-01.. | messages | `api.md` |
 | TC-01.. | test cases | `std.md` |
 
-Chain: A -> FR/NFR -> UC -> CMP -> TC (the traceability table in `srs.md`). Contract sections are cited as "contract 12"; roadmap steps are P1.2 and so on.
+Chain: A -> FR/NFR (the "Source" column in `srs.md`), then FR/NFR -> UC -> CMP -> TC (the table in `srs.md` section 8). Contract sections are cited as "contract 12"; roadmap steps are P1.2 and so on.
 
 ## Setup
 Python 3.11 or newer. On Windows (PowerShell):

@@ -1,6 +1,6 @@
 # Tools Report
 
-Short survey of existing tools and libraries, so we build only the glue. Every claim needs a source; mark anything unchecked "not verified". Status: DRAFT (P4).
+Short survey of existing tools and libraries, so we build only the glue. Every claim needs a source; mark anything unchecked "not verified". Status: final (31/12/2026).
 
 ## 1. Needs
 Elevator simulation clock, request generation, GUI, JSON validation, PC–ESP32 link, tests.

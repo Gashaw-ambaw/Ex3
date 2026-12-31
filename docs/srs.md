@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS)
 
-What the system must do. Short, testable, numbered. Status: DRAFT (P2). Section numbers like "contract 12" mean `docs/contract/CONTRACT.md`. "A6" means assignment item 6 (`sow.md` section 2).
+What the system must do. Short, testable, numbered. Status: final (31/12/2026). Section numbers like "contract 12" mean `docs/contract/CONTRACT.md`. "A6" means assignment item 6 (`sow.md` section 2).
 
 ## 1. Purpose and optimization problem
 The system allocates an elevator to each passenger request at once (online), without knowing future requests.
@@ -28,7 +28,7 @@ As in `sow.md` section 3. Not repeated here.
 - **Request**: a call of one passenger: time, source floor, destination floor.
 - **ASSIGN / PICKUP / DROPOFF**: the allocator chose an elevator / the doors opened at the source / the doors opened at the destination.
 - **Total time** `T`: `DROPOFF - ASSIGN`. **Wait**: `PICKUP - ASSIGN`.
-- **Stop**: one moment when an elevator opens its doors at a floor. It is derived from the output rows with the same `elevator_id`, `floor` and `time_s`.
+- **Stop**: one moment when an elevator opens its doors at a floor. It is derived from the PICKUP and DROPOFF rows with the same `elevator_id`, `floor` and `time_s`. A stop where nobody boards or leaves (a full elevator, FR-17) has no such row.
 - **Virtual time**: simulated seconds from `t = 0`. The speed-up factor sets how fast it runs.
 - **Direction** of an elevator: the direction it moves (up, down, or none when it has no passengers and no calls), not the direction of the passenger it goes to. An empty cabin on the way to a pickup moves toward its next stop; with passengers inside, it is their direction. A floor is *ahead* only if the elevator can still stop there.
 - **Seed**: integer that fixes all random values of a run.
@@ -40,7 +40,7 @@ As in `sow.md` section 3. Not repeated here.
 | ID | Requirement | Source |
 |---|---|---|
 | FR-01 | Load a configuration and reject it if it breaks the schema or the rules of contract 13. The error names the file, the line or key, and the broken rule | A6, contract 4, 13 |
-| FR-02 | Load `requests.csv` and reject it if it breaks contract 11 or rule 6 of contract 13. The error names the file, the line, and the broken rule | contract 11, 13 |
+| FR-02 | Load `requests.csv` and reject it if it breaks contract 11 or rule 6 of contract 13. One exception: rows with equal times are accepted in any order and sorted by `request_id` (Q-6). The error names the file, the line, and the broken rule | contract 11, 13 |
 | FR-03 | Generate `requests.csv` from a configuration, a number of requests and a seed, with at least a morning, a lunch and an evening pattern | A7, lecturer said |
 | FR-04 | Run in virtual time, with a speed-up factor given as a parameter | lecturer said |
 | FR-05 | Move elevators by the motion model, with door times and boarding and exit times | contract 7 |
@@ -70,13 +70,13 @@ As in `sow.md` section 3. Not repeated here.
 The class contract in `docs/contract/` is fixed: no extra keys, and it is not edited here. A needed change is a proposal to the lecturer.
 
 ## 7. Open questions
-Questions not decided yet. Settled decisions go to `decisions.md`.
+All questions are closed. Important decisions are in `decisions.md`.
 - **Q-1** (closed 29/12, our decision) An elevator arrives full: contract 9 says that the passenger sends a new request with a new `request_id`, but not how to name or count it. **Rule:** the repeats of `R5` are `R5-2`, `R5-3`, and the wait and the total time count from the first call. An id that is not in `requests.csv` is a repeat, and its first id is the id without the last `-n` (`edd.md` section 2). **Why:** the time lost by a full elevator stays in the objective, and Metrics can group the calls of one passenger from the files alone. Details, as the code works:
   - The repeat is sent when the doors are fully open. A full elevator does not open again for it (D17).
   - Who boards first: by ASSIGN order, then by `request_id`. A repeat gets a new place, so a later caller can board first (`results.md`, "Known limitations").
   - A passenger who calls while a full elevator already stands at the floor sends no new request, because it did not *arrive* full for them (D17).
   - Without `persons` (optional in `ElevatorState`), the allocator counts passengers from its own assignments.
-- **Q-2** Out of service elevators: the SOW leaves them out of scope, but the lecturer said the state could be a dynamic parameter and that the algorithm should not allocate to a faulty elevator. `ElevatorState` has no such field, so supporting it needs a contract change (a proposal to the lecturer). To ask the lecturer.
+- **Q-2** (closed 31/12, our decision) Out of service elevators: out of scope (`sow.md` section 3). **Why:** the class contract is fixed, and `ElevatorState` has no field for it, so the allocator cannot be told that an elevator is out of service. The lecturer raised the subject in class: it could be a dynamic state, and a faulty elevator should not get calls. Supporting it needs a contract change first.
 - **Q-3** (closed 31/12, D3) A soft cap on the wait in the smarter allocator, to avoid starvation: no cap. The maximum wait is reported in `results.md`.
 - **Q-4** (closed in P5) When is `ElevatorState` sent? Before each Request, for every elevator (`api.md` section 2, D11). NFR-02 then measures computing time only.
 - **Q-5** (closed 30/12, D23) The language and the link of the allocator on the ESP32: MicroPython; USB first, then WiFi. The files of `allocation/` move unchanged (NFR-04). MicroPython has no `dataclasses`, so the board has its own small version of `model` with the same fields.
@@ -90,7 +90,7 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 |---|---|---|---|
 | FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13, TC-55 |
 | FR-03 | UC-04 | CMP-01 | TC-35, TC-49, TC-55 |
-| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45, TC-48, TC-49 |
+| FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03; FR-04 also CMP-06 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45, TC-48, TC-49 |
 | FR-13 | UC-01, UC-06 | CMP-05 | TC-24, TC-25 |
 | FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
 | FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |

@@ -1,6 +1,6 @@
 # Software Test Plan (STP)
 
-How we test and when we are done. Status: DRAFT (P6). IDs: `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `AC-n` in `sow.md`; `CMP-nn` in `sdd.md`; `D1`.. in `decisions.md`; `TC-nn` in `std.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
+How we test and when we are done. Status: final (31/12/2026). IDs: `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`; `AC-n` in `sow.md`; `CMP-nn` in `sdd.md`; `D1`.. in `decisions.md`; `TC-nn` in `std.md`. "contract n" means section n of `docs/contract/CONTRACT.md`.
 
 ## 1. Scope
 - **Tested:** CMP-01 to CMP-07 and the contract messages (`srs.md` section 8 maps each requirement to its tests).
@@ -35,7 +35,7 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 - In every code step the test is written before the code, and at the start of the step all earlier tests are green.
 
 **Exit**
-1. Every FR and NFR has at least one test that ran and passed. The open question Q-2 has no tests.
+1. Every FR and NFR has at least one test that ran and passed.
 2. AC-1 to AC-8 are linked to tests in `std.md` section 3, and all pass.
 3. No open "important" finding from `/code-review`.
 
@@ -48,6 +48,6 @@ Test cases, the run log and the reference scenarios: `std.md`.
 1. **The CI has no board.** The runs on the real board are by hand, and were done only from Windows.
 2. **macOS is tested only through the CI.** It is not checked whether the window tests run there or are skipped.
 3. **The GUI drawing is checked by hand.** The automatic tests check the data and that the window opens.
-4. **The open question Q-2 has no tests yet.**
+4. **Out of service elevators are not tested,** because they are out of scope (Q-2).
 5. **Insertion does not win every generated run** (`results.md`). That is a result, not a failure (D15).
 6. **`tkinter` on macOS** may need a separate install (`tools_report.md`, not verified). Where there is no display the smoke test skips, so the CI may not prove the window.
