@@ -37,34 +37,36 @@ As in `sow.md` section 3. Not repeated here.
 - **SimulationConfig**: the building and the elevator specs. It is sent to the allocator once, before the first request (contract 4). The allocator needs it to compute `E_i`.
 
 ## 4. Functional requirements
-| ID | Requirement | Source |
-|---|---|---|
-| FR-01 | Load a configuration and reject it if it breaks the schema or the rules of contract 13. The error names the file, the line or key, and the broken rule | A6, contract 4, 13 |
-| FR-02 | Load `requests.csv` and reject it if it breaks contract 11 or rule 6 of contract 13. One exception: rows with equal times are accepted in any order and sorted by `request_id` (Q-6). The error names the file, the line, and the broken rule | contract 11, 13 |
-| FR-03 | Generate `requests.csv` from a configuration, a number of requests and a seed, with at least a morning, a lunch and an evening pattern | A7, lecturer said |
-| FR-04 | Run in virtual time, with a speed-up factor given as a parameter | lecturer said |
-| FR-05 | Move elevators by the motion model, with door times and boarding and exit times | contract 7 |
-| FR-06 | Draw each boarding time from the seed. A passenger's time depends only on the seed and the `request_id`, not on the order of boarding | contract 7, D6 |
-| FR-07 | Send each Request at its time only, never a future request | A2, lecturer said |
-| FR-08 | Accept a Response only if the elevator stops at both `src` and `dst`; otherwise the run stops with an error | contract 10, 13 rule 8 |
-| FR-09 | Send the ElevatorState of every elevator to the allocator just before each Request (`api.md` section 2) | contract 8 |
-| FR-10 | Nearest allocator: choose the elevator whose current floor is nearest to `src`, among the elevators of `E_i` not expected to be full (C1). On a tie, the elevator that comes first in the configuration | A5, lecturer said |
-| FR-11 | One smarter allocator. On a reference scenario its sum of total times is not larger than that of Nearest. The scenario (configuration, requests, seed) is defined in `std.md` | A5, SOW 2 |
-| FR-12 | Write `output.csv`: one row per passenger per event | A10, contract 12 |
-| FR-13 | Report, computed from `output.csv` (and `requests.csv`, to group repeated requests): the sum of total times (the objective), mean wait, mean ride, mean and maximum total time, maximum wait; also the number of repeated requests and the passengers served by each elevator. A repeated request is grouped with the first one (Q-1) | contract 12 |
-| FR-14 | Show a 2D side view of the building in a GUI: the floors and the elevators, updated as time runs. The simulator also runs without it | A8, lecturer said |
-| FR-15 | Run the allocator on an ESP32 connected by USB or WiFi: the PC sends each Request, the board runs Insertion and returns the Response. A minimal version is required (D1, D23) | A11, SOW 2 |
-| FR-16 | An elevator serves the stops ahead in its direction before it turns back. On the way it picks up only passengers who travel in that direction. Such a passenger who calls while the elevator is at `src` boards at this stop if the doors are not yet fully open; after that (boarding or closing), the doors open again once they have closed, if the cabin is not full | D7, D17 |
-| FR-17 | If an elevator arrives full, the passenger does not board and the simulator sends a new request with a new `request_id`. A full elevator does not open its doors again for a call at its floor; that passenger stays assigned to it | contract 9, D17 |
+**Priority:** Must = the assignment or the class contract asks for it, or the system cannot run without it. Should = our own choice or an estimate.
+
+| ID | Priority | Requirement | Source |
+|---|---|---|---|
+| FR-01 | Must | Load a configuration and reject it if it breaks the schema or the rules of contract 13. The error names the file, the line or key, and the broken rule | A6, contract 4, 13 |
+| FR-02 | Must | Load `requests.csv` and reject it if it breaks contract 11 or rule 6 of contract 13. One exception: rows with equal times are accepted in any order and sorted by `request_id` (Q-6). The error names the file, the line, and the broken rule | contract 11, 13 |
+| FR-03 | Must | Generate `requests.csv` from a configuration, a number of requests and a seed, with at least a morning, a lunch and an evening pattern | A7, lecturer said |
+| FR-04 | Must | Run in virtual time, with a speed-up factor given as a parameter | lecturer said |
+| FR-05 | Must | Move elevators by the motion model, with door times and boarding and exit times | contract 7 |
+| FR-06 | Must | Draw each boarding time from the seed. A passenger's time depends only on the seed and the `request_id`, not on the order of boarding | contract 7, D6 |
+| FR-07 | Must | Send each Request at its time only, never a future request | A2, lecturer said |
+| FR-08 | Must | Accept a Response only if the elevator stops at both `src` and `dst`; otherwise the run stops with an error | contract 10, 13 rule 8 |
+| FR-09 | Must | Send the ElevatorState of every elevator to the allocator just before each Request (`api.md` section 2) | contract 8 |
+| FR-10 | Must | Nearest allocator: choose the elevator whose current floor is nearest to `src`, among the elevators of `E_i` not expected to be full (C1). On a tie, the elevator that comes first in the configuration | A5, lecturer said |
+| FR-11 | Must | One smarter allocator. On a reference scenario its sum of total times is not larger than that of Nearest. The scenario (configuration, requests, seed) is defined in `std.md` | A5, SOW 2 |
+| FR-12 | Must | Write `output.csv`: one row per passenger per event | A10, contract 12 |
+| FR-13 | Must | Report, computed from `output.csv` (and `requests.csv`, to group repeated requests): the sum of total times (the objective), mean wait, mean ride, mean and maximum total time, maximum wait; also the number of repeated requests and the passengers served by each elevator. A repeated request is grouped with the first one (Q-1) | contract 12 |
+| FR-14 | Must | Show a 2D side view of the building in a GUI: the floors and the elevators, updated as time runs. The simulator also runs without it | A8, lecturer said |
+| FR-15 | Must | Run the allocator on an ESP32 connected by USB or WiFi: the PC sends each Request, the board runs Insertion and returns the Response. A minimal version is required (D1, D23) | A11, SOW 2 |
+| FR-16 | Should | An elevator serves the stops ahead in its direction before it turns back. On the way it picks up only passengers who travel in that direction. Such a passenger who calls while the elevator is at `src` boards at this stop if the doors are not yet fully open; after that (boarding or closing), the doors open again once they have closed, if the cabin is not full | D7, D17 |
+| FR-17 | Must | If an elevator arrives full, the passenger does not board and the simulator sends a new request with a new `request_id`. A full elevator does not open its doors again for a call at its floor; that passenger stays assigned to it | contract 9, D17 |
 
 ## 5. Non-functional requirements
-| ID | Requirement | Source |
-|---|---|---|
-| NFR-01 | The same configuration, requests, seed and allocator give the same `output.csv`. The same configuration, pattern, number of requests and seed give the same `requests.csv` | contract 4, lecturer said |
-| NFR-02 | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. **Load:** met with 100 requests in 30 minutes, on the PC and on the ESP32 (`evening`). Not met on the ESP32 with 300 requests in 30 minutes (`evening`). The Simulator times each answer and prints the mean, the maximum and the number of calls above 0.5 s next to the summary (`api.md` section 5) | lecturer's example |
-| NFR-03 | Runs on Windows and on macOS | CLAUDE.md |
-| NFR-04 | The allocator talks to the simulator only through the contract messages, so it can move to the ESP32 unchanged | A3, lecturer said |
-| NFR-05 | Speed-up is a parameter from x1 (real time) to x1000. **ESTIMATE** | lecturer said (examples) |
+| ID | Priority | Requirement | Source |
+|---|---|---|---|
+| NFR-01 | Must | The same configuration, requests, seed and allocator give the same `output.csv`. The same configuration, pattern, number of requests and seed give the same `requests.csv` | contract 4, lecturer said |
+| NFR-02 | Should | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. **Load:** met with 100 requests in 30 minutes, on the PC and on the ESP32 (`evening`). Not met on the ESP32 with 300 requests in 30 minutes (`evening`). The Simulator times each answer and prints the mean, the maximum and the number of calls above 0.5 s next to the summary (`api.md` section 5) | lecturer's example |
+| NFR-03 | Should | Runs on Windows and on macOS | CLAUDE.md |
+| NFR-04 | Must | The allocator talks to the simulator only through the contract messages, so it can move to the ESP32 unchanged | A3, lecturer said |
+| NFR-05 | Should | Speed-up is a parameter from x1 (real time) to x1000. **ESTIMATE** | lecturer said (examples) |
 
 ## 6. Constraints
 The class contract in `docs/contract/` is fixed: no extra keys, and it is not edited here. A needed change is a proposal to the lecturer.

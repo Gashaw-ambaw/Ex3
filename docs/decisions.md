@@ -5,7 +5,7 @@ Settled decisions only, two lines each (what and why). Only architecture, design
 ## Log
 - D1. ESP32 (assignment item 11) is required, in a minimal version: the simulator stays on the PC and sends a request; the board runs Insertion and returns the elevator.
   Why: the lecturer gave this guidance in class (6/12 and 9/12).
-- D2. Learning-based allocation is out of scope; Nearest first, one smarter method is a target.
+- D2. Learning-based allocation is out of scope; Nearest first, then one smarter method (D21).
   Why: small time budget; the lecturer asked for a simple method first.
 - D3. The objective is the sum of total times (`DROPOFF - ASSIGN`) only. No soft cap on the wait; the maximum wait is reported.
   Why: the assignment asks to minimize the sum.

@@ -6,7 +6,7 @@ Short survey of existing tools and libraries, so we build only the glue. Every c
 Elevator simulation clock, request generation, GUI, JSON validation, PC–ESP32 link, tests.
 
 ## 2. Existing elevator simulators
-Not reused: the lecturer asked for our own definition and not to copy an existing GitHub elevator project (key points section 6). Papers and a patent for the allocation idea are listed in `edd.md` section 3 (abstracts only, not verified in full). The course repo has only a README about folders (checked 21/12).
+Not reused: the lecturer asked for our own definition and not to copy an existing GitHub elevator project (key points section 6). Papers and a patent for the allocation idea are listed in `edd.md` section 3 (abstracts only, not verified in full). The class repo has one student's project and no shared benchmark set (checked 31/12, `sow.md` section 6); no code was taken from it.
 
 ## 3. Python libraries
 | Need | Tool | Decision | Note |

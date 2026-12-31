@@ -17,7 +17,7 @@ The system has three parts:
 | A2 | Optimization problem | `docs/srs.md` |
 | A3 | High-level design | `docs/sdd.md` |
 | A4 | Low-level design | `docs/edd.md`, classes in `src/elevator_sim/model/` |
-| A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required), then one smarter method (a target, chosen in `edd.md`) |
+| A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required) and one smarter method, Insertion (D21) |
 | A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/` |
 | A7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |
 | A8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |
@@ -35,6 +35,7 @@ The system has three parts:
 - Buttons inside the cabin (the destination cannot change after boarding).
 - Identifying passengers or the weight of each passenger.
 - More than one building, and 3D.
+- Cabin sensors (speed, vibrations, door obstructions): the allocator gets only the fields of `ElevatorState` (contract 8).
 - Out-of-service elevators (the contract has no field for it; `srs.md`, Q-2).
 - Learning-based allocation.
 
@@ -71,7 +72,7 @@ The exact tests are in `std.md`.
 **Assumptions**
 - A11 needs an ESP32 board. The lecturer handed out an ESP32-S3-Zero board that connects to the PC, and gave the guidance in class (6/12 and 9/12).
 - The class contract may change; any change is recorded in the project documents.
-- The assignment's Q&A points to a course repo with JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Checked 21/12: it holds only a README about folder names, with no formats or benchmarks.
+- The assignment's Q&A points to a class repo for JSON formats and public benchmarks: https://github.com/aviya1221/ASG_3OOP_Algortihms (link as printed in the assignment). Checked 31/12: its README asks each student to add a folder, and there is one so far, with a simulator, the contract schema (same content as ours), sample requests and results. There is no shared benchmark set.
 
 **Risks**
 The known risks are in `stp.md` section 6.
