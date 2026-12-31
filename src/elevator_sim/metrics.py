@@ -18,6 +18,34 @@ def summarize(output: str | Path, requests: str | Path) -> dict:
     A repeated request counts with its first one (Q-1): from the first ASSIGN to the DROPOFF. A passenger
     without a DROPOFF is an error, because the sum would look better than it is.
     """
+    events, served, assigned = _passengers(output, requests)
+    waits = [times["PICKUP"] - times["ASSIGN"] for times in events.values()]
+    rides = [times["DROPOFF"] - times["PICKUP"] for times in events.values()]
+    totals = list(_totals(events).values())
+    return {
+        "passengers": len(events),
+        "sum_total_s": sum(totals),  # the objective (D3)
+        "mean_total_s": _mean(totals),
+        "max_total_s": max(totals, default=None),
+        "mean_wait_s": _mean(waits),
+        "max_wait_s": max(waits, default=None),
+        "mean_ride_s": _mean(rides),
+        "retries": assigned - len(events),
+        "served": dict(sorted(served.items())),
+    }
+
+
+def total_times(output: str | Path, requests: str | Path) -> dict[str, float]:
+    """The total time of each passenger, by the id in requests.csv. Repeated requests as in `summarize`."""
+    return _totals(_passengers(output, requests)[0])
+
+
+def _totals(events: dict) -> dict[str, float]:
+    return {passenger: times["DROPOFF"] - times["ASSIGN"] for passenger, times in events.items()}
+
+
+def _passengers(output: str | Path, requests: str | Path) -> tuple[dict, dict, int]:
+    """Return passenger -> event -> time, elevator -> passengers it delivered, and the number of ASSIGN rows."""
     input_ids = [row["request_id"] for _, row in _read(requests, REQUESTS_HEADER)]
     events = {request_id: {} for request_id in input_ids}  # passenger -> event -> time
     served = {}  # elevator -> passengers it delivered
@@ -43,20 +71,7 @@ def summarize(output: str | Path, requests: str | Path) -> dict:
         for event in ("ASSIGN", "PICKUP", "DROPOFF"):
             if event not in times:
                 raise ValueError(f"{output}: passenger {passenger} has no {event}")
-    waits = [times["PICKUP"] - times["ASSIGN"] for times in events.values()]
-    rides = [times["DROPOFF"] - times["PICKUP"] for times in events.values()]
-    totals = [times["DROPOFF"] - times["ASSIGN"] for times in events.values()]
-    return {
-        "passengers": len(events),
-        "sum_total_s": sum(totals),  # the objective (D3)
-        "mean_total_s": _mean(totals),
-        "max_total_s": max(totals, default=None),
-        "mean_wait_s": _mean(waits),
-        "max_wait_s": max(waits, default=None),
-        "mean_ride_s": _mean(rides),
-        "retries": assigned - len(events),
-        "served": dict(sorted(served.items())),
-    }
+    return events, served, assigned
 
 
 def format_summary(summary: dict) -> str:

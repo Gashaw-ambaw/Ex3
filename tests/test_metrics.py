@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from elevator_sim.metrics import format_summary, main, summarize
+from elevator_sim.metrics import format_summary, main, summarize, total_times
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = "request_id,time_s,src,dst,elevator_id,event,floor\n"
@@ -57,6 +57,16 @@ R5-2,21.00,0,5,E2,DROPOFF,5
     summary = summarize(*files(rows, "R5"))
     assert (summary["passengers"], summary["retries"], summary["served"]) == (1, 1, {"E1": 0, "E2": 1})
     assert (summary["sum_total_s"], summary["mean_wait_s"], summary["mean_ride_s"]) == (21.0, 11.0, 10.0)
+
+
+def test_total_times(files):
+    """One value for each passenger. A passenger who had to call again counts once, from the first call."""
+    rows = TWO_PASSENGERS + """R5,40.00,0,5,E1,ASSIGN,0
+R5-2,48.00,0,5,E2,ASSIGN,0
+R5-2,51.00,0,5,E2,PICKUP,0
+R5-2,61.00,0,5,E2,DROPOFF,5
+"""
+    assert total_times(*files(rows, "R1", "R2", "R5")) == {"R1": 12.0, "R2": 26.5, "R5": 21.0}
 
 
 def test_input_id_that_looks_like_a_retry(files):
