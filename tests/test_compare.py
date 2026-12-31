@@ -69,7 +69,7 @@ def test_later_than(first, other, expected):
 
 def test_table_compares_with_the_first_allocator(tmp_path):
     """The columns are empty for the first allocator. The saved files give the same values again."""
-    nearest, insertion = compare(tmp_path, "--seeds", "42", "--patterns", "evening", "--count", "100")
+    nearest, insertion = compare(tmp_path, "--seeds", "42", "--patterns", "evening", "--count", "100", "--allocators", "nearest", "insertion")
     assert (nearest["later_percent"], nearest["latest_by_s"]) == ("", "")
     arrival = {}
     for allocator in ("nearest", "insertion"):
@@ -115,7 +115,7 @@ def test_mean_rows():
 
 def test_summary_file_and_longest_allocate(tmp_path, capsys):
     """summary.csv has a row for each pattern and allocator. The computing time is only printed: it changes every run."""
-    compare(tmp_path, "--seeds", "1", "2", "--patterns", "morning", "lunch", "--count", "5")
+    compare(tmp_path, "--seeds", "1", "2", "--patterns", "morning", "lunch", "--count", "5", "--allocators", "nearest", "insertion")
     with (tmp_path / "summary.csv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     assert [(r["pattern"], r["allocator"], r["runs"]) for r in rows] == [

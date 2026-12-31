@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .allocation.insertion import InsertionAllocator
 from .allocation.nearest import NearestAllocator
+from .allocation.scan_eta import ScanEtaAllocator
 from .comm import channel, link
 from .formats.config_loader import load_config, load_requests
 from .formats.output import check_output
@@ -14,7 +15,7 @@ from .gui.pace import MAX_SPEED, MIN_SPEED
 from .metrics import format_summary, summarize
 from .sim.engine import ALLOCATE_LIMIT_S, Simulation
 
-ALLOCATORS = {"nearest": NearestAllocator, "insertion": InsertionAllocator}
+ALLOCATORS = {"nearest": NearestAllocator, "insertion": InsertionAllocator, "scan_eta": ScanEtaAllocator}
 BOARD = "esp32"  # Insertion on the board. Not in ALLOCATORS, because it needs hardware
 
 

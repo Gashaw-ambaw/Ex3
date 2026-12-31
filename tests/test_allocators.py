@@ -1,4 +1,4 @@
-# Tests for the allocators: Nearest and Insertion with "expected full" (D4), and the allocator's model of one elevator (D18).
+# Tests for the allocators: Nearest, SCAN-ETA and Insertion with "expected full" (D4), and the allocator's model of one elevator (D18).
 import random
 from dataclasses import replace
 
@@ -8,6 +8,7 @@ from test_model import make_spec
 from elevator_sim.allocation.elevator_model import IDLE, OPEN, ElevatorModel
 from elevator_sim.allocation.insertion import InsertionAllocator, added_time
 from elevator_sim.allocation.nearest import NearestAllocator
+from elevator_sim.allocation.scan_eta import ScanEtaAllocator, pickup_time
 from elevator_sim.model.building import Building, SimulationConfig
 from elevator_sim.model.elevator import BoardingTime, ElevatorState
 from elevator_sim.model.request import Request, Response
@@ -265,6 +266,83 @@ def test_insertion_looks_at_the_passengers_it_has():
     assert allocator.allocate(Request("R1", 0.0, 5, 20), idle).elevator_id == "E1"
     busy = [ElevatorState("E1", 1.0, 5, (5, 20)), ElevatorState("E2", 1.0, 8)]
     assert allocator.allocate(Request("R2", 1.0, 6, 0), busy).elevator_id == "E2"
+
+
+def allocator_of(kind, *served, max_persons=13):
+    """An allocator that has received a building with one elevator for each item of `served`."""
+    specs = tuple(replace(make_spec(f), id=f"E{i}", max_persons=max_persons) for i, f in enumerate(served, start=1))
+    allocator = kind()
+    allocator.init(SimulationConfig(seed=1, building=Building("B", ALL, specs)))
+    return allocator
+
+
+def test_pickup_time_of_an_idle_elevator():
+    """By hand: 5 floors take 8.92, and the doors 2.0. The call is at 10."""
+    model = model_at(0)
+    model.update(10.0, report(10.0, 0, ()))
+    assert pickup_time(model, Request("R1", 10.0, 5, 9)) == pytest.approx(20.92, abs=0.005)
+
+
+def test_pickup_time_counts_the_stops_on_the_way():
+    """By hand: doors 2.0, boarding and closing 3.7, 5 floors 8.92, doors 2.0. The model itself does not change."""
+    model = model_at(0)
+    model.add(Request("R1", 0.0, 0, 9), 0.0)
+    before = (ids(model.waiting), model.queue, model.next_event_s)
+    assert pickup_time(model, Request("R2", 0.0, 5, 9)) == pytest.approx(16.62, abs=0.005)
+    assert (ids(model.waiting), model.queue, model.next_event_s) == before
+
+
+def test_pickup_time_of_who_is_left_behind():
+    """D20: with one place, R2 calls again in the same elevator."""
+    model = model_at(0, max_persons=1)
+    model.add(Request("R1", 0.0, 0, 5), 0.0)
+    # R1 arrives at 16.62; leaving and closing 3.7; back to floor 0 in 8.92; doors 2.0
+    assert pickup_time(model, Request("R2", 0.0, 0, 5)) == pytest.approx(31.23, abs=0.01)
+
+
+def test_pickup_time_ends(monkeypatch):
+    """An endless run stops at the limit, and this elevator is then the last choice."""
+    model = model_at(0)
+    monkeypatch.setattr(ElevatorModel, "step", lambda self: ([], [], []))
+    assert pickup_time(model, Request("R1", 0.0, 0, 5)) == float("inf")
+
+
+@pytest.mark.parametrize(
+    "served, floors, persons, src, dst, expected",
+    [
+        pytest.param([ALL, ALL], [0, 8], [0, 0], 6, 1, "E2", id="earliest pickup"),
+        pytest.param([ALL, ALL], [8, 4], [0, 0], 6, 1, "E1", id="tie, first in the configuration"),
+        pytest.param([ALL, (0, 6)], [20, 6], [0, 0], 6, 1, "E1", id="the earliest does not stop at dst"),
+        pytest.param([ALL, (0, 6)], [20, 6], [0, 0], 1, 6, "E1", id="the earliest does not stop at src"),
+        pytest.param([ALL, ALL], [0, 8], [0, 13], 6, 1, "E1", id="the earliest is expected full"),
+        pytest.param([ALL, ALL], [0, 8], [13, 13], 6, 1, "E2", id="all expected full, the earliest anyway"),
+    ],
+)
+def test_scan_eta(served, floors, persons, src, dst, expected):
+    """TC-58."""
+    allocator = allocator_of(ScanEtaAllocator, *served)
+    states = [ElevatorState(f"E{i}", 0.0, floor, (), n) for i, (floor, n) in enumerate(zip(floors, persons), start=1)]
+    assert allocator.allocate(Request("R1", 0.0, src, dst), states) == Response("R1", expected)
+
+
+def test_scan_eta_follows_the_sweep():
+    """TC-58: E1 is nearer to R2, but its sweep goes up to 20 first, away from R2."""
+    allocator = allocator_of(ScanEtaAllocator, ALL, ALL)
+    idle = [ElevatorState("E1", 0.0, 5), ElevatorState("E2", 0.0, 8)]
+    assert allocator.allocate(Request("R1", 0.0, 5, 20), idle).elevator_id == "E1"
+    busy = [ElevatorState("E1", 1.0, 5, (5, 20)), ElevatorState("E2", 1.0, 8)]
+    assert allocator.allocate(Request("R2", 1.0, 6, 0), busy).elevator_id == "E2"
+
+
+@pytest.mark.parametrize("kind, expected", [(ScanEtaAllocator, "E1"), (InsertionAllocator, "E2")])
+def test_scan_eta_ignores_the_delay_of_the_others(kind, expected):
+    """TC-58: E1 comes first (12.55 against 14.67), but two more stops delay its two passengers."""
+    allocator = allocator_of(kind, ALL, ALL)
+    for n in (1, 2):
+        states = [ElevatorState("E1", 0.0, 5, (5, 20) if n == 2 else ()), ElevatorState("E2", 0.0, -2)]
+        assert allocator.allocate(Request(f"R{n}", 0.0, 5, 20), states).elevator_id == "E1"
+    states = [ElevatorState("E1", 0.0, 5, (5, 20)), ElevatorState("E2", 0.0, -2)]
+    assert allocator.allocate(Request("R3", 0.0, 6, 7), states).elevator_id == expected
 
 
 def test_estimate_close():
