@@ -21,7 +21,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 | UC-03 | Reject invalid input | Simulator, Request generator | full | FR-01, FR-02 |
 | UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
 | UC-05 | Watch a run in the GUI | Simulator user | list only | FR-14 |
-| UC-06 | Compare two allocators | Simulator user | list only: run UC-01 twice with the same configuration, requests and seed, once per allocator, and compare the sums of total times (D6 makes it fair). `python -m elevator_sim.compare` does this for many seeds and patterns | FR-10, FR-11, FR-13 |
+| UC-06 | Compare allocators | Simulator user | list only: run UC-01 once per allocator, with the same configuration, requests and seed, and compare the sums of total times (D6 makes it fair). `python -m elevator_sim.compare` does this for many seeds and patterns | FR-10, FR-11, FR-13 |
 | UC-07 | Allocate on the ESP32 | Simulator user, Simulator, ESP32 device | full | FR-15 |
 
 ## Use case details

@@ -11,7 +11,7 @@ All levels run with `pytest`, and `jsonschema` checks the schema. No other test 
 
 | Level | What it tests |
 |---|---|
-| Unit | Pure functions (`travel_time`, `stop_time`, `boarding_time`), the stop-order rule, `Elevator.add`, Metrics, the two allocators, an `ast` check of the imports of `allocation/` |
+| Unit | Pure functions (`travel_time`, `stop_time`, `boarding_time`), the stop-order rule, `Elevator.add`, Metrics, the allocators, an `ast` check of the imports of `allocation/` |
 | Contract | The schema, the 8 rules of contract 13, JSON round trip of every message, `requests.csv` format |
 | Scenario | A full run of the Simulator and of the Generator, and the checks on `output.csv` |
 | GUI | Automatic: the Snapshot data, and a smoke test that opens the window and skips when there is no display. Manual: a 3-line checklist for the drawing |

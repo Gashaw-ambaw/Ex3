@@ -2,7 +2,7 @@
 Short description of the results (assignment item 12). All numbers are MEASURED. Simulated times are the same on every computer; computing times are not.
 
 ## Summary
-We compared two allocators on the same requests: Nearest, which chooses the nearest elevator that is not expected to be full, and Insertion, which chooses the elevator where the sum of all total times grows the least. The test was 5 buildings, 4 traffic patterns and 10 seeds, so 200 pairs of runs. Insertion had a smaller sum in 199 of the 200 pairs, and its mean total time was 15% to 67% smaller, depending on the building and the pattern. The price is that 11.5% to 35.9% of the passengers arrive later than with Nearest, because Insertion minimizes the sum, as the assignment asks, and not the time of each passenger. The same algorithm also runs on the ESP32 board.
+We compared three allocators on the same requests: Nearest, which chooses the nearest elevator that is not expected to be full; SCAN-ETA, which chooses the elevator that opens its doors for the passenger first; and Insertion, which chooses the elevator where the sum of all total times grows the least. The test was 5 buildings, 4 traffic patterns and 10 seeds, so 200 pairs of runs. Against Nearest, Insertion had a smaller sum in 199 of the 200 pairs, and its mean total time was 15% to 67% smaller, depending on the building and the pattern. The price is that 11.5% to 35.9% of the passengers arrive later than with Nearest, because Insertion minimizes the sum, as the assignment asks, and not the time of each passenger. Against SCAN-ETA, Insertion had a smaller sum in 173 of 200 pairs. On very small cases, Insertion was 7.68% above the best fixed plan with our stop order, on average. The same algorithm also runs on the ESP32 board.
 
 ## Experiment
 | Building (`config/<name>.config.json`) | What it tests |
@@ -22,6 +22,7 @@ To repeat, for each building (`PYTHONPATH` as in the README). Each folder gets `
 .venv/Scripts/python -m elevator_sim.compare --config config/low.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --patterns morning lunch evening --count 100 --out out/p8/low/peaks
 .venv/Scripts/python -m elevator_sim.compare --config config/low.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --patterns day --count 300 --out out/p8/low/day
 ```
+Without `--allocators` these commands run all three allocators. The numbers of Nearest and Insertion do not change.
 
 ## Nearest and Insertion
 Each pair is Nearest / Insertion, in seconds, a mean of 10 runs. "Longest wait" is the longest wait of each run. The mean total time is the sum of total times (the objective, D3) divided by the number of passengers.
@@ -96,14 +97,59 @@ To repeat (`--count 300` for the extreme load in "Known limitations"; for WiFi u
 .venv/Scripts/python -c "import filecmp; print(filecmp.cmp('out/evening100_esp32.csv', 'out/evening100_pc.csv', shallow=False))"
 ```
 
+## SCAN-ETA and Insertion
+SCAN-ETA is a stronger competitor than Nearest (`edd.md` section 3). The same 200 pairs; mean total time in seconds, a mean of the 4 patterns:
+
+| Building | Nearest | SCAN-ETA | Insertion | SCAN-ETA against Insertion | Insertion has the smaller sum |
+|---|---|---|---|---|---|
+| `example` | 131.17 | 80.65 | 73.21 | +10.31% | 36 of 40 |
+| `low` | 41.74 | 33.85 | 32.88 | +2.99% | 30 of 40 |
+| `identical` | 55.09 | 40.81 | 39.18 | +4.21% | 32 of 40 |
+| `tall` | 80.73 | 48.20 | 44.57 | +8.04% | 38 of 40 |
+| `small_cars` | 231.54 | 130.45 | 109.26 | +17.56% | 37 of 40 |
+
+- The percent is the mean of the 4 patterns, each compared with Insertion. Over all 20 buildings and patterns it is +8.62%.
+- SCAN-ETA was better on average in one case: `low`, `evening`, by 0.87%.
+- Against Nearest, SCAN-ETA had a smaller sum in 199 of 200 pairs.
+
+To compare directly with Insertion, add `--allocators insertion scan_eta` and another `--out` to the commands in "Experiment".
+
+**A change that did not help.** We also tried a price on a longer route in Insertion (`k` = 0.1, 0.25, 0.5, 1.0; 200 pairs for each, seeds 100-109): the best one (`k` = 0.25) was only 0.24% better on average, with a smaller sum in 94 of 200 pairs, below the 2% and 120 pairs that we required in advance, so Insertion stays unchanged.
+
+## Gap to the best plan
+On very small cases we tried every plan (one elevator for each passenger) and took the smallest sum. There are 75 cases: 5 buildings, `morning`, `lunch` and `evening`, seeds 100 to 104. Each case is the 12 middle requests of 100. Mean gap / largest gap above the best plan:
+
+| Building | Nearest | SCAN-ETA | Insertion |
+|---|---|---|---|
+| `example` | 39.56% / 140.23% | 15.11% / 47.03% | 3.59% / 18.54% |
+| `low` | 45.73% / 85.58% | 16.97% / 37.72% | 10.66% / 23.62% |
+| `identical` | 45.52% / 79.88% | 15.83% / 26.64% | 8.27% / 20.12% |
+| `tall` | 63.43% / 195.68% | 18.09% / 66.06% | 10.96% / 24.50% |
+| `small_cars` | 38.16% / 84.70% | 19.27% / 68.49% | 4.94% / 18.54% |
+| all | 46.48% / 195.68% | 17.05% / 68.49% | 7.68% / 24.50% |
+
+Insertion reached the best plan in 17 of 75 cases, SCAN-ETA in 11 and Nearest in 4.
+
+**Limits of this comparison:**
+- Only 12 passengers. The gap with 100 passengers is not known.
+- The best plan knows all the future calls. An online method does not, so a gap of 0 is not a realistic target.
+- It is the best only among fixed plans with the stop order of our Simulator (D7). Another stop order may give a smaller sum.
+- `example` and `small_cars` have few plans (2 to 512), because E2 does not stop at every floor.
+
+To repeat, for each building (all of it took 16.5 minutes, almost all for `tall`, `morning`):
+```
+.venv/Scripts/python -m elevator_sim.gap --configs config/low.config.json --seeds 100 101 102 103 104 --patterns morning lunch evening --size 12 --out out/gap/low.csv
+```
+
 ## Conclusions
 - **Insertion is better than Nearest on the sum, in every building and pattern on average.** It had a smaller sum in 199 of 200 pairs. The gain was smallest in the low building (15% to 25%) and largest with 4-person elevators in the evening (67%).
+- **Insertion is also better than SCAN-ETA, by less.** It had a smaller sum in 173 of 200 pairs. The mean total time of SCAN-ETA was 8.62% larger on average.
 - **It does not always win.** In one run (`low`, `lunch`, seed 7) its sum was 3.0% larger.
 - **Not every passenger gains.** Insertion minimizes the sum, as the assignment asks, and not the time of each passenger, so it may delay one passenger to save more time for the others. The worst delay in the 200 pairs was 1264.88 s, about 21 minutes.
 - **Under a heavy load some passengers still wait long.** With 4-person elevators the longest wait was 765 s on average in `day` and 731 s in `evening`. There is no soft cap on the wait (D3).
 - **Why the gain differs: a likely explanation, not measured.** Nearest ignores the stops an elevator already has, so it probably loses most when many calls go to an elevator that is already busy. In the low building the trips are short, so a poor choice costs less.
 - **ESP32:** the same algorithm files run on the board and give the same output. With `evening` 100 every measured answer came in under 0.5 s; with `evening` 300 about half of them did not (see "Known limitations").
-- **What these results do not show:** that Insertion is the best method. We compared it only with Nearest, which is simple on purpose, and on buildings and traffic that we made ourselves.
+- **What these results do not show:** that Insertion is the best method. We compared it with two other methods, and with the best plan only on cases of 12 passengers, on buildings and traffic that we made ourselves.
 
 ## Known limitations
 - In a lobby rush the doors may open and close several times, until the elevator is full (`edd.md` section 3, D17).

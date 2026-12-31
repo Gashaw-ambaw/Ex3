@@ -17,7 +17,7 @@ The system has three parts:
 | A2 | Optimization problem | `docs/srs.md` |
 | A3 | High-level design | `docs/sdd.md` |
 | A4 | Low-level design | `docs/edd.md`, classes in `src/elevator_sim/model/` |
-| A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required) and one smarter method, Insertion (D21) |
+| A5 | Allocation method | `docs/edd.md`, `src/elevator_sim/allocation/`: Nearest (required) and one smarter method, Insertion (D21); SCAN-ETA is one more competitor (D25) |
 | A6 | Simulation parameters (JSON) | `docs/contract/` (agreed in class), `config/` |
 | A7 | Request list and generator | `data/requests_sample.csv`, `src/elevator_sim/formats/generator.py` |
 | A8 | Simulation and GUI | `src/elevator_sim/sim/`, `src/elevator_sim/gui/` |

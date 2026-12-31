@@ -16,7 +16,7 @@ Project: Ex3, smart elevator allocation (simulator on PC, online allocation algo
 12. Code: plan first, tests first (pytest), small steps. It must run on both Windows and macOS (pathlib, no OS-specific scripts). You write the code after I approve the plan.
 13. Every code file starts with a 1-3 line comment in simple English saying what the file does.
 14. Reply to me in Hebrew.
-15. Log AI use: at the end of each step propose a row for AI_USAGE.md (date, tool, what I asked, what you did). I edit and approve it. Existing tools go in docs/tools_report.md.
+15. Log AI use: at the end of each phase propose one row for AI_USAGE.md (date, tool, what I asked, what you did). I edit and approve it. Existing tools go in docs/tools_report.md.
 16. ESP32 / firmware: the guidance was given (see key points, section 11). Work by local/esp32_plan.md. Ask me before erasing or restoring the board.
 17. Work order and status: local/roadmap.md (git-ignored). Start each session from its "Now" line. Update it when a step is done.
 18. Tools: Gemini is for explanations and second opinions. Here: decisions, files and code. End each documentation phase with the `doc-reviewer` agent.

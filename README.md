@@ -10,7 +10,7 @@ A PC simulator replays time-based requests and talks to the algorithm only throu
 
 **Result:** its sum of total times was smaller than with Nearest, the simple baseline, in 199 of 200 comparisons, and the mean total time was 15% to 67% smaller, depending on the building and the traffic (`docs/results.md`).
 
-**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, two allocators (Nearest and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 560 tests.
+**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, three allocators (Nearest, SCAN-ETA and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 607 tests.
 
 `config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too. The other files in `config/` are the buildings of `docs/results.md`.
 
@@ -24,7 +24,7 @@ src/elevator_sim/  the PC program
   model/           data classes of the contract
   formats/         reads the inputs, generates requests, writes output.csv
   sim/             the simulator: virtual time, elevators, doors
-  allocation/      Nearest and Insertion
+  allocation/      Nearest, SCAN-ETA and Insertion
   comm/            the link to the board
   gui/             the window
 tests/             pytest
@@ -106,7 +106,7 @@ Add `--gui` to see the building from the side: the elevators, their doors, the n
 
 ![The same 100 evening requests at the same moment, with Nearest and with Insertion](docs/images/gui_nearest_insertion.png)
 
-**Demo:** the same requests with the two allocators, side by side. Generate the requests, then run each of the last two commands in its own terminal (set `PYTHONPATH` in both):
+**Demo:** the same requests with Nearest and with Insertion, side by side. Generate the requests, then run each of the last two commands in its own terminal (set `PYTHONPATH` in both):
 
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.formats.generator --config config/example.config.json --pattern evening --count 100 --out out/evening100.csv
