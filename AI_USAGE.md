@@ -39,3 +39,4 @@ Every use of an AI tool in this project.
 | 31/12/2026 | Claude Code | Repeat the PC timings on a quiet PC | Ran each timing 3 times, got the same `output.csv` files, updated two times in `results.md` | see git log |
 | 31/12/2026 | Claude Code | Audit against the assignment and lectures 1-3 | Read the sources, ran the tests and the 200 comparisons again, listed gaps; no file changed | see git log |
 | 31/12/2026 | Claude Code | Fix the document gaps from the audit | Added message examples, the full UC-07, priorities, and the method and result in the README; reordered `edd.md` section 3; updated the class repo text | see git log |
+| 31/12/2026 | Claude Code | Part 2: look for a better allocation method, add a stronger competitor, measure the gap to the best plan | Read papers; wrote SCAN-ETA and the gap script with tests; tried a route price in Insertion and rejected it by rules set in advance; updated the documents; ran the final reviews | see git log |
