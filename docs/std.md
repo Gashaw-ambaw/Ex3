@@ -111,6 +111,7 @@ One row per run. **MEASURED** is a number from a run. **ESTIMATE** is a number w
 | 31/12/2026 | GitHub Actions, `windows-latest` and `macos-15-intel`, Python 3.11 | `python -m pytest -q` | Both jobs passed | MEASURED (commit `83559cc`) | TC-42, the first run after P8 and P9. The run before it (`fc8cca0`) failed on macOS only: a WiFi test connected before the fake board was listening. Fixed in `test_wifi.py`. No board |
 | 31/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q`, in four parts at the same time | 606 passed, 1 skipped | MEASURED (longest part 29.59 s) | After SCAN-ETA and the gap script: also TC-58 and TC-59. Skipped: the symbolic link of TC-49. Run by Claude Code |
 | 31/12/2026 | Windows 11, `.venv` | `.\.venv\Scripts\python -m pytest -q` | 610 passed, 1 skipped | MEASURED (48.36 s, commit `c345a60`) | The final check of part 2, with the last tests of TC-59. Skipped: the symbolic link of TC-49. Run by Claude Code |
+| 31/12/2026 | GitHub Actions, `windows-latest` and `macos-15-intel`, Python 3.11 | `python -m pytest -q` | Both jobs passed | MEASURED (commit `e911554`) | TC-42, the first run with SCAN-ETA and the gap script. No board |
 
 ## 3. Acceptance criteria
 | AC | Tests |
