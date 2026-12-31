@@ -22,7 +22,7 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 | UC-04 | Generate a request file | Simulator user, Request generator | full | FR-03, NFR-01 |
 | UC-05 | Watch a run in the GUI | Simulator user | list only | FR-14 |
 | UC-06 | Compare two allocators | Simulator user | list only: run UC-01 twice with the same configuration, requests and seed, once per allocator, and compare the sums of total times (D6 makes it fair). `python -m elevator_sim.compare` does this for many seeds and patterns | FR-10, FR-11, FR-13 |
-| UC-07 | Allocate on the ESP32 | ESP32 device | list only: as UC-02, with Insertion on the board, over WiFi or USB (D1, D23). If the board fails or does not answer, the run stops with an error (`api.md` section 6) | FR-15 |
+| UC-07 | Allocate on the ESP32 | Simulator user, Simulator, ESP32 device | full | FR-15 |
 
 ## Use case details
 **UC-05, short:** the user opens the GUI in UC-01 step 1. It shows the floors and each elevator at its current floor, and updates as virtual time runs (FR-14). Space pauses and continues the view; Up and Down double or halve its speed (1 to 1000, NFR-05). When the run is finished the window stays open; when the user closes it, UC-01 step 6 follows. Closing it earlier does not cancel the run: the rest runs without a view. Without the GUI the run is the same and only the files are written.
@@ -80,3 +80,20 @@ A passenger is not an actor. Passengers are rows in `requests.csv` and `output.c
 - 2a. The configuration is invalid: UC-03; no file is written.
 
 **Result:** a `requests.csv` that passes UC-03. The same configuration, pattern, number of requests and seed give the same file (NFR-01).
+
+### UC-07 Allocate on the ESP32
+**Actors:** Simulator user, Simulator, ESP32 device. **Precondition:** the program is installed on the board (`firmware/esp32/README.md`), and the board is connected by USB or is on the same WiFi network as the PC.
+1. The user starts UC-01 with the allocator `esp32` and the address of the board (USB port or IP address).
+2. The Link (CMP-07) waits until the board is ready. From now on the board belongs to this run.
+3. The simulator sends the SimulationConfig, and the board starts a new run of Insertion.
+4. At the time of each request the simulator sends the ElevatorState of every elevator and the Request. The board chooses as in UC-02 steps 2-4, and returns the Response and its computing time. Virtual time waits for the answer.
+5. The simulator checks the Response and records ASSIGN (UC-02 step 5).
+6. The run ends as in UC-01 step 6. The summary also shows the mean and the longest computing time on the board. The board is free for another run.
+
+**Alternative flows**
+- 2a. The board is not ready in 10 s: the run does not start, and an error is shown.
+- 2b. The board is busy with another run: the new run stops at once with an error, and the first run is not affected.
+- 3a / 4a. The board answers with an error, does not answer in 10 s, or the connection is lost: the run stops with an error and writes no output. It never switches to the algorithm on the PC (`api.md` section 6).
+- 5a. The Response is invalid: as in UC-02 5a.
+
+**Result:** the same `output.csv` as with Insertion on the PC (AC-8). What was checked on the real board, and the limits, are in `results.md`.

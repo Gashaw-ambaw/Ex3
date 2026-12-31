@@ -1,6 +1,6 @@
 # API Documentation
 
-How a component calls another. The messages are defined in `docs/contract/CONTRACT.md`; they are not copied here. Status: final (31/12/2026). IDs: `CMP-nn` in `sdd.md`, `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`, `D1`.. in `decisions.md`. Classes and formulas: `edd.md`.
+How a component calls another. The messages are defined in `docs/contract/CONTRACT.md`; section 4 shows one example of each. Status: final (31/12/2026). IDs: `CMP-nn` in `sdd.md`, `FR-xx`, `NFR-xx`, `Q-n` in `srs.md`, `D1`.. in `decisions.md`. Classes and formulas: `edd.md`.
 
 ## 1. Messages
 | ID | Message | Contract | From -> to | When |
@@ -47,6 +47,30 @@ Any object with these two methods is an allocator (no base class). `NearestAlloc
 **One run at a time on the board.** The first connection that sends any message except `wifi` and `bye` owns the board, over USB or WiFi; the PC starts with `ping`. Another connection gets `busy`, and its program stops at once with "the board is busy with another run"; the first run is not affected. The board is free again after `bye` (the end of a run), when the WiFi connection drops, or when the board loses the network. Over WiFi the PC sends an empty line every 5 s, also while a run is paused in the window, so a paused run keeps the board; after 15 s of silence the PC is gone and the board is free. Limit: the board cannot see that a USB program was killed by force; a new USB run takes over, but WiFi gets `busy` until then or until a reset.
 
 Why: the allocator remembers its earlier choices, so two runs at the same time would mix.
+
+**Examples.** From a run of the sample file (`data/requests_sample.csv`), with the board's `server.py` running on the PC, so `compute_ms` is not the board's time. `...` marks parts left out here. `busy`, `error` and `wifi` were asked for separately, and the IP address is made up.
+```
+PC:    {"type": "ping", "token": "1798730752461247500"}
+Board: @EX3 {"type": "pong", "token": "1798730752461247500"}
+
+PC:    {"type":"init","config":{"seed":42,"building":{"name":"Ariel Tower","floors":[-2,-1,0,...,20],"elevators":[{"id":"E1","floors":[-2,-1,0,...,20],"initial_floor":0,"max_persons":13,"door_open_s":2.0,...},...],...}}}
+Board: @EX3 {"type": "ready"}
+
+PC:    {"type":"allocate","states":[{"elevator_id":"E1","time_s":12.4,"floor":2,"queue":[12,-2,7],"persons":1},{"elevator_id":"E2","time_s":12.4,"floor":12,"queue":[15,0],"persons":0}],"request":{"request_id":"R4","time_s":12.4,"src":3,"dst":18}}
+Board: @EX3 {"type": "response", "response": {"request_id": "R4", "elevator_id": "E1"}, "compute_ms": 0.1442}
+
+PC:    {"type":"bye"}
+(no answer)
+
+A ping while another run holds the board:
+Board: @EX3 {"type": "busy", "token": "7"}
+
+An allocate before init:
+Board: @EX3 {"type": "error", "text": "ValueError('allocate before init')"}
+
+PC:    {"type":"wifi"}
+Board: @EX3 {"type": "wifi", "state": "connected", "ip": "192.168.1.20"}
+```
 
 ## 5. Timing
 - NFR-02 (answer in at most 0.5 s, estimate) is measured in the **Simulator**: it times each `allocate` call (`time.perf_counter`) and prints the mean, the maximum and the number of calls above 0.5 s next to the Metrics summary. Metrics reads `output.csv` and `requests.csv`, which have no computing times. It is not enforced on a PC.
