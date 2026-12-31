@@ -114,7 +114,7 @@ SCAN-ETA is a stronger competitor than Nearest (`edd.md` section 3). The same 20
 
 To compare directly with Insertion, add `--allocators insertion scan_eta` and another `--out` to the commands in "Experiment".
 
-**A change that did not help.** We also tried a price on a longer route in Insertion (`k` = 0.1, 0.25, 0.5, 1.0; 200 pairs for each, seeds 100-109): the best one (`k` = 0.25) was only 0.24% better on average, with a smaller sum in 94 of 200 pairs, below the 2% and 120 pairs that we required in advance, so Insertion stays unchanged.
+**A change that did not help.** We also tried a price on a longer route in Insertion (`k` = 0.1, 0.25, 0.5, 1.0; 200 pairs for each, seeds 100-109): the best one (`k` = 0.25) was only 0.24% better on average, with a smaller sum in 94 of 200 pairs, below the 2% and 120 pairs that we required in advance, so Insertion stays unchanged. We also read about other methods and did not build them: a penalty for each extra stop ([Barney 2014](https://liftescalatorlibrary.org/paper_indexing/papers/00000073.pdf)) looked too weak at our load (an estimate, not measured), and learning, a free stop order ([KONE 2016](https://sal.aalto.fi/publications/pdf-files/ejor2016_public.pdf)) and a later assignment do not fit our contract or scope.
 
 ## Gap to the best plan
 On very small cases we tried every plan (one elevator for each passenger) and took the smallest sum. There are 75 cases: 5 buildings, `morning`, `lunch` and `evening`, seeds 100 to 104. Each case is the 12 middle requests of 100. Mean gap / largest gap above the best plan:
