@@ -58,30 +58,51 @@ Each pair is Nearest / Insertion, in seconds, a mean of 10 runs. "Longest wait" 
 **Where Insertion is worse:**
 - One run of 200 has a larger sum: `low`, `lunch`, seed 7: 3405.72 instead of 3307.34 s (3.0% more).
 - One run has a longer longest wait: `identical`, `evening`, seed 5: 112.81 instead of 107.30 s.
-- The longest delay of one passenger is 1264.88 s (`small_cars`, `evening`).
+- The longest delay of one passenger in the 200 pairs is 1264.88 s (`small_cars`, `evening`).
 
-**Other loads on `example`** (the commands above with `--count 20` or `--count 300`, 10 seeds). With 20 requests Insertion had a smaller sum in 37 of 40 runs, the same in 2, and a larger one in 1 (`lunch`, seed 5, 7.35 s more). With 300 requests in 30 minutes (`morning`, `lunch`, `evening`) it had a smaller sum in 30 of 30, but the longest waits stay very long: 1287 to 1709 s on average.
+**Other loads on `example`** (10 seeds). With 20 requests Insertion had a smaller sum in 37 of 40 runs, the same in 2, and a larger one in 1 (`lunch`, seed 5, 7.35 s more). With 300 requests in 30 minutes (`morning`, `lunch`, `evening`) it had a smaller sum in 30 of 30, but the longest waits stay very long: 1287 to 1709 s on average, and one passenger arrived 1741.09 s later than with Nearest (`evening`). To repeat:
+```
+.venv/Scripts/python -m elevator_sim.compare --config config/example.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --count 20 --out out/p8/light
+.venv/Scripts/python -m elevator_sim.compare --config config/example.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --patterns morning lunch evening --count 300 --out out/p8/heavy
+```
 
-**Sample file** (`data/requests_sample.csv`, `example`; the Nearest output is saved in `data/baseline/`). The sum goes from 288.11 to 252.67 s and the maximum wait from 70.41 to 54.72 s, but the mean ride is a little longer (25.98 instead of 25.39 s).
+**Sample file** (`data/requests_sample.csv`, `example`; the Nearest output is saved in `data/baseline/`). The sum goes from 288.11 to 252.67 s and the maximum wait from 70.41 to 54.72 s, but the mean ride is a little longer (25.98 instead of 25.39 s). To repeat:
+```
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator nearest --out out/sample_nearest.csv
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator insertion --out out/sample_insertion.csv
+```
 
-**Computing time** (one PC, nothing else running, the same commands with `--allocators insertion`). The longest `allocate` of Insertion in the 200 runs was 7.9 ms (`small_cars`, `evening`, seed 2), far below the 0.5 s of NFR-02.
+**Computing time** (one PC, nothing else running, the commands of the table with `--allocators insertion` and another `--out`). The longest `allocate` of Insertion in the 200 runs was 7.9 ms (`small_cars`, `evening`, seed 2), far below the 0.5 s of NFR-02. To repeat for this building and pattern:
+```
+.venv/Scripts/python -m elevator_sim.compare --config config/small_cars.config.json --seeds 42 1 2 3 4 5 6 7 8 9 --patterns evening --count 100 --allocators insertion --out out/p8/time
+```
 
-**Insertion on the ESP32** (MEASURED 30/12/2026, ESP32-S3-Zero, MicroPython at 240 MHz, seed 42). `output.csv` is byte-identical to the PC run over USB and over WiFi, for the sample file and for `evening` with 100 requests. Time per request, with the link, `evening` 100, 3 runs for each link:
+**Insertion on the ESP32** (ESP32-S3-Zero, MicroPython at 240 MHz, seed 42). `output.csv` is byte-identical to the PC run: over USB for `evening` 100 and 300 on `example` and for all four patterns on `identical` (31/12/2026), and over USB and WiFi for the sample file and `evening` 100 (30/12/2026). Time per call for `evening` with 100 requests on `example`, 3 runs for each link (300 calls), MEASURED:
 
-| Link | Requests | Mean (ms) | Worst (ms) |
-|---|---|---|---|
-| WiFi (phone hotspot) | 300 | 60 | 168 |
-| USB | 300 | 55 | 115 |
+| Link | Date | Mean with the link (ms) | Worst with the link (ms) | Mean on the board (ms) | Worst on the board (ms) |
+|---|---|---|---|---|---|
+| USB | 31/12/2026 | 57 | 118 | 40 | 101 |
+| WiFi (phone hotspot) | 30/12/2026 | 60 | 168 | - | - |
 
-Note: one USB run of `evening` 100, right after WiFi was turned off on the PC, took 11.3 s; the run in the test before it took 6.5 s. Its output was identical. Four later runs, in normal conditions, took 7.3 to 8.4 s. The WiFi-off case was not repeated, and the cause is unknown.
+The WiFi numbers are from another day, so the two rows are not a comparison of the links. On 31/12 the PC could not reach the board over WiFi.
+
+**All board times here and in "Known limitations" were measured before the server fix of 31/12** (bytes that are not UTF-8, `std.md` TC-57). After the fix the output was compared again over USB, for all the runs above, and is still byte-identical. The fixed version was not run over WiFi on the real board.
+
+To repeat (`--count 300` for the extreme load in "Known limitations"; for WiFi use `--board wifi:<IP>`; for `identical` change the building and the pattern). The last line prints `True` if the board and the PC gave the same bytes:
+```
+.venv/Scripts/python -m elevator_sim.formats.generator --config config/example.config.json --pattern evening --count 100 --out out/evening100.csv
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator esp32 --board usb:COM8 --out out/evening100_esp32.csv
+.venv/Scripts/python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator insertion --out out/evening100_pc.csv
+.venv/Scripts/python -c "import filecmp; print(filecmp.cmp('out/evening100_esp32.csv', 'out/evening100_pc.csv', shallow=False))"
+```
 
 ## Conclusions
 - **Insertion is better than Nearest on the sum, in every building and pattern on average.** It had a smaller sum in 199 of 200 pairs. The gain was smallest in the low building (15% to 25%) and largest with 4-person elevators in the evening (67%).
 - **It does not always win.** In one run (`low`, `lunch`, seed 7) its sum was 3.0% larger.
-- **Not every passenger gains.** Insertion minimizes the sum, as the assignment asks, and not the time of each passenger, so it may delay one passenger to save more time for the others. The worst delay was 1264.88 s, about 21 minutes.
+- **Not every passenger gains.** Insertion minimizes the sum, as the assignment asks, and not the time of each passenger, so it may delay one passenger to save more time for the others. The worst delay in the 200 pairs was 1264.88 s, about 21 minutes.
 - **Under a heavy load some passengers still wait long.** With 4-person elevators the longest wait was 765 s on average in `day` and 731 s in `evening`. There is no soft cap on the wait (D3).
 - **Why the gain differs: a likely explanation, not measured.** Nearest ignores the stops an elevator already has, so it probably loses most when many calls go to an elevator that is already busy. In the low building the trips are short, so a poor choice costs less.
-- **ESP32:** the same algorithm files run on the board and give the same output. With 100 passengers every measured answer came in under 0.5 s.
+- **ESP32:** the same algorithm files run on the board and give the same output. With `evening` 100 every measured answer came in under 0.5 s; with `evening` 300 about half of them did not (see "Known limitations").
 - **What these results do not show:** that Insertion is the best method. We compared it only with Nearest, which is simple on purpose, and on buildings and traffic that we made ourselves.
 
 ## Known limitations
@@ -98,6 +119,7 @@ Note: one USB run of `evening` 100, right after WiFi was turned off on the PC, t
 ```
 .venv/Scripts/python -m elevator_sim.compare --config config/example.config.json --seeds 42 --patterns evening --count 400 --allocators insertion --out out/p8/slow400
 ```
-- **On the board, extreme load is too slow for NFR-02** (MEASURED 30/12/2026). `evening` with 300 requests, first 223 requests only: computing time 254 ms on average and 769 ms at worst, 32 of them above 0.5 s. The choices were the same as on the PC.
+- **On the board, extreme load is too slow for NFR-02** (MEASURED 31/12/2026, USB). `evening` with 300 requests, seed 42, 629 calls with the repeats: 692 ms per call on average and 1864 ms at worst, 327 calls above 0.5 s. Almost all of it is computing time on the board (675 ms on average, 1845 ms at worst). The output is byte-identical to the PC run.
+- **The board was about 11% slower on 31/12 than on 30/12, cause not verified.** In the first 223 calls of the same run, the computing time was 254 ms on average and 769 ms at worst on 30/12, and 284 and 856 ms on 31/12. Both come from one-time test scripts, not from a command here.
 - **One slow USB run.** A run of `evening` 100 took 11.3 s, seen once on 30/12/2026: same output, cause unknown, not reproduced.
 - **The window may be wider than the screen** in a building with many elevators, and it cannot be resized. From 4 elevators, waiting passengers are shown as a number without figures. The run and `output.csv` do not depend on this.

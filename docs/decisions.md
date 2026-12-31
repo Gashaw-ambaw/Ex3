@@ -48,4 +48,4 @@ Settled decisions only, two lines each (what and why). Only architecture, design
 - D22. The window asks the Simulator to advance to the time it shows; a run without the GUI is the same loop with no limit.
   Why: one loop for both, so the GUI cannot change `output.csv` (NFR-01).
 - D23. The board runs MicroPython at 240 MHz with the same `allocation/` files; the link is USB first, then WiFi, with the same JSON lines.
-  Why: one source for the algorithm; on the board all measured choices equal the PC's, and the worst time for 100 passengers was about 0.1 s.
+  Why: one source for the algorithm; on the board all measured choices equal the PC's, and over USB the worst time for `evening` 100 was 118 ms with the link and 101 ms without it (31/12). The limits: `results.md`.

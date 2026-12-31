@@ -61,7 +61,7 @@ As in `sow.md` section 3. Not repeated here.
 | ID | Requirement | Source |
 |---|---|---|
 | NFR-01 | The same configuration, requests, seed and allocator give the same `output.csv`. The same configuration, pattern, number of requests and seed give the same `requests.csv` | contract 4, lecturer said |
-| NFR-02 | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. The Simulator times each answer and prints the mean and the maximum next to the summary (`api.md` section 5) | lecturer's example |
+| NFR-02 | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. **Load:** met with 100 requests in 30 minutes, on the PC and on the ESP32 (`evening`). Not met on the ESP32 with 300 requests in 30 minutes (`evening`). The Simulator times each answer and prints the mean, the maximum and the number of calls above 0.5 s next to the summary (`api.md` section 5) | lecturer's example |
 | NFR-03 | Runs on Windows and on macOS | CLAUDE.md |
 | NFR-04 | The allocator talks to the simulator only through the contract messages, so it can move to the ESP32 unchanged | A3, lecturer said |
 | NFR-05 | Speed-up is a parameter from x1 (real time) to x1000. **ESTIMATE** | lecturer said (examples) |
@@ -89,14 +89,14 @@ Requirement -> use case -> component (`sdd.md`) -> test case. The test cases are
 | Requirement | Use case | Component | Test case |
 |---|---|---|---|
 | FR-01, FR-02 | UC-03 | CMP-02 | TC-02 to TC-11, TC-13, TC-55 |
-| FR-03 | UC-04 | CMP-01 | TC-35, TC-49 |
+| FR-03 | UC-04 | CMP-01 | TC-35, TC-49, TC-55 |
 | FR-04, FR-05, FR-06, FR-12, FR-16, FR-17 | UC-01 | CMP-03 | TC-15 to TC-20, TC-25, TC-27, TC-29 to TC-31, TC-33, TC-37, TC-44, TC-45, TC-48, TC-49 |
 | FR-13 | UC-01, UC-06 | CMP-05 | TC-24, TC-25 |
 | FR-07, FR-08, FR-09 | UC-02 | CMP-03 | TC-12, TC-28 |
 | FR-10 | UC-02, UC-06 | CMP-04 | TC-21, TC-46 |
 | FR-11 | UC-02, UC-06 | CMP-04 | TC-22, TC-23, TC-31, TC-34, TC-46, TC-56 |
-| FR-14 | UC-05 | CMP-06 | TC-38 to TC-41, TC-47, TC-50 |
-| FR-15 | UC-07 | CMP-07, CMP-04 | TC-43, TC-51 to TC-54 |
+| FR-14 | UC-05 | CMP-06 | TC-38 to TC-41, TC-47, TC-50, TC-53 |
+| FR-15 | UC-07 | CMP-07, CMP-04 | TC-43, TC-51 to TC-54, TC-57 |
 | NFR-01 | UC-01, UC-04 | CMP-01, CMP-03 | TC-31 to TC-33, TC-47 |
 | NFR-02 | UC-02 | CMP-04 | TC-36 |
 | NFR-03, NFR-05 | UC-01 | all, CMP-03, CMP-06 | TC-37, TC-42, TC-48 |
