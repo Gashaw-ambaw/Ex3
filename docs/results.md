@@ -2,7 +2,7 @@
 Short description of the results (assignment item 12). All numbers are MEASURED. Simulated times are the same on every computer; computing times are not.
 
 ## Summary
-We compared three allocators on the same requests: Nearest, which chooses the nearest elevator that is not expected to be full; SCAN-ETA, which chooses the elevator that opens its doors for the passenger first; and Insertion, which chooses the elevator where the sum of all total times grows the least. The test was 5 buildings, 4 traffic patterns and 10 seeds, so 200 pairs of runs. Against Nearest, Insertion had a smaller sum in 199 of the 200 pairs, and its mean total time was 15% to 67% smaller, depending on the building and the pattern. The price is that 11.5% to 35.9% of the passengers arrive later than with Nearest, because Insertion minimizes the sum, as the assignment asks, and not the time of each passenger. Against SCAN-ETA, Insertion had a smaller sum in 173 of 200 pairs. On very small cases, Insertion was 7.68% above the best fixed plan with our stop order, on average. The same algorithm also runs on the ESP32 board.
+We compared three allocators on the same requests: Nearest, which chooses the nearest elevator that is not expected to be full; SCAN-ETA, which chooses the elevator that opens its doors for the passenger first; and Insertion, which chooses the elevator where the sum of all total times grows the least. The test was 5 buildings, 4 traffic patterns and 10 seeds, so 200 pairs of runs. Against Nearest, Insertion had a smaller sum in 199 of the 200 pairs, and its mean total time was 15% to 67% smaller, depending on the building and the pattern. The price is that 11.5% to 35.9% of the passengers arrive later than with Nearest, because Insertion minimizes the sum, as the assignment asks, and not the time of each passenger. Against SCAN-ETA, Insertion had a smaller sum in 173 of 200 pairs. On very small cases, Insertion was about 8% above the best fixed plan with our stop order, on average. The same algorithm also runs on the ESP32 board.
 
 ## Experiment
 | Building (`config/<name>.config.json`) | What it tests |
@@ -135,6 +135,7 @@ Insertion reached the best plan in 17 of 75 cases, SCAN-ETA in 11 and Nearest in
 - The best plan knows all the future calls. An online method does not, so a gap of 0 is not a realistic target.
 - It is the best only among fixed plans with the stop order of our Simulator (D7). Another stop order may give a smaller sum.
 - `example` and `small_cars` have few plans (2 to 512), because E2 does not stop at every floor.
+- `small_cars` is `example` with fewer places, and 11 of its 15 cases give the same result, so "all" counts them twice (without them Insertion is 8.16%). In the best plan a passenger left behind stays with the same elevator; an allocator may choose another one.
 
 To repeat, for each building (all of it took 16.5 minutes, almost all for `tall`, `morning`):
 ```
