@@ -18,6 +18,7 @@ NOT_FOUND, WRONG_PASSWORD = 201, 202  # the numbers of MicroPython on the ESP32
 # The network is up, unless the folder has a file like down_201
 START = f"""
 import _thread, os, sys, types
+sys.stdin.reconfigure(errors="strict")  # like MicroPython: bytes that are not UTF-8 raise UnicodeError
 sys.path.append(os.getcwd())  # append: the board's __future__.py stays hidden
 class WLAN:
     PM_NONE = 0
@@ -79,6 +80,11 @@ class BoardProcess:
     def send(self, line: str) -> None:
         self.process.stdin.write(line + "\n")
         self.process.stdin.flush()
+
+    def send_bytes(self, data: bytes) -> None:
+        """Send over USB bytes that may not be text."""
+        self.process.stdin.buffer.write(data)
+        self.process.stdin.buffer.flush()
 
     def receive(self, timeout_s: float) -> str | None:
         try:

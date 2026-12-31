@@ -17,6 +17,7 @@ from elevator_sim.comm.channel import WifiChannel
 from elevator_sim.comm.link import connect
 from elevator_sim.formats.config_loader import load_requests
 from elevator_sim.formats.generator import generate_requests
+from elevator_sim.formats.messages import to_message
 from elevator_sim.model.elevator import ElevatorState
 from elevator_sim.sim.engine import Simulation
 
@@ -186,6 +187,26 @@ def test_other_messages_do_not_touch_the_run(board):
     assert wifi_state(board)["state"] == "connected"
     stranger.close()
     assert link.allocate(REQUEST, STATES).request_id == "R1"
+
+
+@pytest.mark.parametrize("bad", [b"\xff\xfe\n", b'{"type": "ping", "token": "\xff"}\n'])
+@pytest.mark.parametrize("kind", ["usb", "wifi"])
+def test_bad_bytes_get_an_error(board, kind, bad):
+    """Bytes that are not UTF-8, in the middle of a run: an error, and the same run goes on."""
+    channel = board if kind == "usb" else board.wifi()
+    send_bytes = board.send_bytes if kind == "usb" else channel._socket.sendall
+
+    def answer():
+        while (line := channel.receive(10)) is not None:
+            if line.startswith("@EX3 "):
+                return json.loads(line.removeprefix("@EX3 "))["type"]
+
+    channel.send(json.dumps({"type": "init", "config": to_message(CONFIG)}))
+    assert answer() == "ready"
+    send_bytes(bad)
+    assert answer() == "error"
+    channel.send(json.dumps({"type": "allocate", "states": [to_message(s) for s in STATES], "request": to_message(REQUEST)}))
+    assert answer() == "response"
 
 
 def test_endless_line_ends_only_its_own_connection(board):

@@ -85,9 +85,12 @@ class Server:
 
 
 def serve(server):
-    """Answer lines from the standard input until it closes. On the board this is the USB port."""
+    """Answer lines from the standard input until it closes. On the board this is the USB port.
+
+    It reads bytes, as WiFi does: sys.stdin.readline() raises an error here if they are not UTF-8, and the board stops.
+    """
     while True:
-        line = sys.stdin.readline()
+        line = sys.stdin.buffer.readline()
         if not line:
             return
         if line.strip():
