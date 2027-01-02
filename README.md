@@ -93,7 +93,7 @@ tests/             pytest
 | What we build | [Scope of work](docs/sow.md), [requirements](docs/srs.md), [use cases](docs/use_cases.md) |
 | How it is built | [Architecture](docs/sdd.md), [detailed design and algorithms](docs/edd.md), [API](docs/api.md), [decisions](docs/decisions.md) |
 | How it is tested | [Test plan](docs/stp.md), [test cases and log](docs/std.md) |
-| More | [Results](docs/results.md), [existing tools](docs/tools_report.md), [AI use](AI_USAGE.md), [IDs in the documents](docs/ids.md) |
+| More | [Results](docs/results.md), [existing tools](docs/tools_report.md), [AI use](AI_USAGE.md) |
 
 ## Contact
 A course project (Introduction to Software Engineering, Ariel University), written by one student. For a question or a bug, open an [issue](https://github.com/Gashaw-ambaw/Ex3/issues).

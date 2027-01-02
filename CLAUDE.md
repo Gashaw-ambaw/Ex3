@@ -21,4 +21,4 @@ Project: Ex3, smart elevator allocation (simulator on PC, online allocation algo
 17. Work order and status: local/roadmap.md (git-ignored). Start each session from its "Now" line. Update it when a step is done.
 18. Tools: Gemini is for explanations and second opinions. Here: decisions, files and code. End each documentation phase with the `doc-reviewer` agent.
 19. Bug or wrong decision: find the earliest file in the chain where it started (assignment, contract, sow, srs, use_cases, sdd, edd, api, stp, std, code, tests). Fix it there first, then go down the chain through every file and code that depends on it. List them first (rule 11).
-20. IDs: every kind of item has its own prefix (see docs/ids.md). Each document should work mostly on its own; point to another document by ID instead of repeating its text.
+20. IDs: every kind of item has its own prefix (explained at the top of the documents). Each document should work mostly on its own; point to another document by ID instead of repeating its text.
