@@ -63,7 +63,7 @@ As in `sow.md` section 3. Not repeated here.
 | ID | Priority | Requirement | Source |
 |---|---|---|---|
 | NFR-01 | Must | The same configuration, requests, seed and allocator give the same `output.csv`. The same configuration, pattern, number of requests and seed give the same `requests.csv` | contract 4, lecturer said |
-| NFR-02 | Should | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. **Load:** met with 100 requests in 30 minutes, on the PC and on the ESP32 (`evening`). Not met on the ESP32 with 300 requests in 30 minutes (`evening`). The Simulator times each answer and prints the mean, the maximum and the number of calls above 0.5 s next to the summary (`api.md` section 5) | lecturer's example |
+| NFR-02 | Should | The allocator answers a Request in at most 0.5 s. 0.5 s is an **ESTIMATE**; the measured times and the limit are in `results.md`. **Load:** met with 100 requests in 30 minutes, on the PC and on the ESP32 (`evening`). Not met on the ESP32 with 300 requests in 30 minutes (`evening`). Over WiFi through a phone hotspot, 6 of 700 calls with 100 requests were above 0.5 s (the link, not the computing). The Simulator times each answer and prints the mean, the maximum and the number of calls above 0.5 s next to the summary (`api.md` section 5) | lecturer's example |
 | NFR-03 | Should | Runs on Windows and on macOS | CLAUDE.md |
 | NFR-04 | Must | The allocator talks to the simulator only through the contract messages, so it can move to the ESP32 unchanged | A3, lecturer said |
 | NFR-05 | Should | Speed-up is a parameter from x1 (real time) to x1000. **ESTIMATE** | lecturer said (examples) |

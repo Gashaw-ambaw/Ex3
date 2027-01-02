@@ -84,10 +84,13 @@ Each pair is Nearest / Insertion, in seconds, a mean of 10 runs. "Longest wait" 
 |---|---|---|---|---|---|
 | USB | 31/12/2026 | 57 | 118 | 40 | 101 |
 | WiFi (phone hotspot) | 30/12/2026 | 60 | 168 | - | - |
+| WiFi (phone hotspot), 7 runs (700 calls) | 02/01/2027 | 107 | 1883 | - | 103 |
 
-The WiFi numbers are from another day, so the two rows are not a comparison of the links. On 31/12 the PC could not reach the board over WiFi.
+The rows are from different days, so they are not a comparison of the links. On 31/12 the PC could not reach the board over WiFi.
 
-**All board times here and in "Known limitations" were measured before the server fix of 31/12** (bytes that are not UTF-8, `std.md` TC-57). After the fix the output was compared again over USB, for all the runs above, and is still byte-identical. The fixed version was not run over WiFi on the real board.
+**Over WiFi, single calls can take more than 0.5 s.** On 02/01/2027 it happened in 6 of 700 calls, in 5 of the 7 runs. The board computed for at most 103 ms, so the delay is in the link. The output was still byte-identical. Over USB on the same day no call was above 0.5 s (2 runs, 200 calls, worst 117 ms).
+
+**The board times of 30/12 and 31/12, here and in "Known limitations", were measured before the server fix of 31/12** (bytes that are not UTF-8, `std.md` TC-57). After the fix the output was compared again over USB, for all the runs above, and is still byte-identical. On 02/01/2027 the fixed version also ran over WiFi: the sample file and `evening` 100, byte-identical.
 
 To repeat (`--count 300` for the extreme load in "Known limitations"; for WiFi use `--board wifi:<IP>`; for `identical` change the building and the pattern). The last line prints `True` if the board and the PC gave the same bytes:
 ```
