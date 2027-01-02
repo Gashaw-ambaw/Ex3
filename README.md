@@ -1,131 +1,99 @@
-# Ex3 – Smart Elevator Allocation System
+# Smart Elevator Allocation
 
-A building has several elevators. Passengers enter their destination floor before boarding (destination dispatch).
-For each call, an online allocation algorithm picks one elevator at once, without knowledge of future calls.
-The goal is to minimize the total time of all requests (from the call until the doors open at the destination).
-A PC simulator replays time-based requests and talks to the algorithm only through the shared contract
-(`docs/contract/CONTRACT.md`). The same algorithm also runs on an ESP32 board, connected over WiFi, with USB as a backup.
+An elevator system where passengers choose their floor **before** boarding, and an online algorithm gives each of them an elevator at once.
 
-**Method:** Insertion gives each passenger to the elevator where everyone together loses the least time (`docs/edd.md` section 3).
+![The same 100 evening requests at the same moment, with Nearest and with Insertion](docs/images/gui_nearest_insertion.png)
+*The same 100 requests at the same moment. Left: Nearest. Right: Insertion, our method.*
 
-**Result:** its sum of total times was smaller than with Nearest, the simple baseline, in 199 of 200 comparisons, and the mean total time was 15% to 67% smaller, depending on the building and the traffic (`docs/results.md`).
+- **Goal:** the smallest sum of total times, from the call until the doors open at the destination. Future calls are not known.
+- **Method:** **Insertion** gives each passenger to the elevator where everyone together loses the least time ([how it works](docs/edd.md)).
+- **System:** a simulator with a window on the PC. The same algorithm also runs on an ESP32 board, over WiFi or USB.
 
-**Status:** the PC part and the ESP32 part (assignment item 11) work: a request generator, the simulator, three allocators (Nearest, SCAN-ETA and Insertion), a window (`--gui`), a summary after each run, and a comparison of the allocators (`docs/results.md`). There are 611 tests.
+## Results
+Mean total time per passenger, in seconds, over 4 traffic patterns and 10 seeds:
 
-`config/example.config.json` is a copy of `docs/contract/example.config.json`. If the contract changes, update the copy too. The other files in `config/` are the buildings of `docs/results.md`.
+| Building | Nearest (baseline) | Insertion | Less time |
+|---|---|---|---|
+| `example`: 23 floors, 2 elevators | 131.2 | **73.2** | 44% |
+| `low`: 6 floors, 2 elevators | 41.7 | **32.9** | 21% |
+| `identical`: 13 floors, 2 elevators | 55.1 | **39.2** | 29% |
+| `tall`: 33 floors, 4 elevators | 80.7 | **44.6** | 45% |
+| `small_cars`: 23 floors, 2 elevators for 4 persons | 231.5 | **109.3** | 53% |
 
-## Folders
-```
-config/            buildings (JSON)
-data/              sample requests and a saved Nearest output
-docs/              design documents, results, and the class contract (docs/contract/)
-firmware/esp32/    the board: server, WiFi, install script
-src/elevator_sim/  the PC program
-  model/           data classes of the contract
-  formats/         reads the inputs, generates requests, writes output.csv
-  sim/             the simulator: virtual time, elevators, doors
-  allocation/      Nearest, SCAN-ETA and Insertion
-  comm/            the link to the board
-  gui/             the window
-tests/             pytest
-```
+Insertion had the smaller sum in **199 of 200** comparisons. The price: 11.5% to 35.9% of the passengers arrive later than with Nearest. More, with a third method and the limits: [results](docs/results.md).
 
-## Documents
-`docs/`: `sow.md`, `srs.md`, `use_cases.md`, `sdd.md`, `edd.md`, `api.md` (messages: `docs/contract/`), `stp.md`, `std.md`, `tools_report.md`, `decisions.md`, `results.md`. AI use is logged in `AI_USAGE.md`. "Key points" in the documents are my own notes from the lectures; they are not in the repo.
+## Quick start
+You need Python 3.11 or newer.
 
-## IDs
-Each kind of item has a prefix and a running number, so one file can point to another by ID. Prefixes with a number in the lectures or the assignment: none, so these are ours.
-
-| Prefix | Item | Where |
-|---|---|---|
-| A1-A12 | the 12 assignment items | `sow.md` section 2 |
-| AC-1.. | acceptance criteria | `sow.md` section 5 |
-| D1.. | decisions | `decisions.md` |
-| FR-01.., NFR-01.. | requirements | `srs.md` |
-| C1-C5 | constraints of the optimization problem | `srs.md` section 1 |
-| Q-1.. | questions, all closed | `srs.md` section 7 |
-| UC-01.. | use cases | `use_cases.md` |
-| CMP-01.. | components | `sdd.md` |
-| MSG-01.. | messages | `api.md` |
-| TC-01.. | test cases | `std.md` |
-
-Chain: A -> FR/NFR (the "Source" column in `srs.md`), then FR/NFR -> UC -> CMP -> TC (the table in `srs.md` section 8). Contract sections are cited as "contract 12"; roadmap steps are P1.2 and so on.
-
-## Setup
-Get the code:
-```
+**Windows (PowerShell)**
+```powershell
 git clone https://github.com/Gashaw-ambaw/Ex3.git
 cd Ex3
-```
-
-Python 3.11 or newer. On Windows (PowerShell):
-
-```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install pytest jsonschema
 $env:PYTHONPATH = "src"
-.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator insertion --gui
 ```
 
-On macOS:
-
+**macOS**
 ```bash
+git clone https://github.com/Gashaw-ambaw/Ex3.git
+cd Ex3
 python3 -m venv .venv
 .venv/bin/python -m pip install pytest jsonschema
 export PYTHONPATH=src
-.venv/bin/python -m pytest -q
+.venv/bin/python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator insertion --gui
 ```
 
-Set `PYTHONPATH` again in every new terminal. The commands below are for Windows; on macOS write `.venv/bin/python` instead of `.\.venv\Scripts\python`. On macOS, `--gui` needs a Python with `tkinter` (`docs/tools_report.md`).
+A window shows the run. Close it to print the summary; the full output is in `out/output.csv`. Without `--gui` the result is the same.
 
-The `pytest` command runs the tests. They also run on Windows and macOS in GitHub Actions (`.github/workflows/test.yml`, NFR-03), and are listed in `docs/std.md`.
+Set `PYTHONPATH` again in every new terminal. The commands below are for Windows; on macOS write `.venv/bin/python`. The window needs a Python with `tkinter`.
 
-## Run a simulation
+## Usage
+**Keys in the window:** Space pauses, Up and Down change the speed. `--speed` sets it at the start (1 is real time, default 10).
 
-```powershell
-.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --out out/output.csv
-```
-
-The run prints a summary. To summarize a run that is already on the disk:
-
-```powershell
-.\.venv\Scripts\python -m elevator_sim.metrics --output out/output.csv --requests data/requests_sample.csv
-```
-
-## Run with the ESP32 board
-Insertion runs on the board, and the simulator stays on the PC. First install the board and get its IP address: `firmware/esp32/README.md`. The PC and the board must be on the same network.
-
-```powershell
-.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator esp32 --board wifi:<IP>
-```
-
-Backup, when there is no WiFi: connect the board with a cable and use `--board usb:COM8` (your port). The output is the same as with `--allocator insertion`. If the board does not answer, the run stops with an error.
-
-## Watch a run
-Add `--gui` to see the building from the side: the elevators, their doors, the number of passengers, the next stops, and on each floor who waits and for which elevator. `--speed` is 1 (real time) to 1000, default 10. Space pauses, Up and Down double or halve the speed. The result does not depend on the window, also if you close it early.
-
-![The same 100 evening requests at the same moment, with Nearest and with Insertion](docs/images/gui_nearest_insertion.png)
-
-**Demo:** the same requests with Nearest and with Insertion, side by side. Generate the requests, then run each of the last two commands in its own terminal (set `PYTHONPATH` in both):
-
+**Make requests** (patterns: `morning`, `lunch`, `evening`, `day`) **and run them.** For the picture above, run the second command also with `--allocator nearest`, in another terminal and with another `--out`:
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.formats.generator --config config/example.config.json --pattern evening --count 100 --out out/evening100.csv
-.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator nearest --gui --speed 5 --out out/demo_nearest.csv
-.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator insertion --gui --speed 5 --out out/demo_insertion.csv
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests out/evening100.csv --allocator insertion --gui --out out/evening_insertion.csv
 ```
 
-Start at x5 to see the doors, then press Up in each window. The run is about 1800 virtual seconds: 6 minutes at x5, 45 seconds at x40. Close each window to print its summary.
-
-## Compare allocators
-Runs every seed, pattern and allocator, and writes `table.csv` (every run) and `summary.csv` (the means over the seeds) to `out/compare/`. The commands of the published results are in `docs/results.md`.
-
+**Compare the allocators** (tables in `out/compare/`):
 ```powershell
 .\.venv\Scripts\python -m elevator_sim.compare --config config/example.config.json --seeds 42 1 2 --patterns morning evening --count 100
 ```
 
-## Generate requests
-The seed comes from the configuration. Patterns: `morning`, `lunch`, `evening`, `day` (`docs/edd.md` section 2).
-
+**Run on the ESP32.** Install the board first ([guide](firmware/esp32/README.md)). Use `wifi:<IP>` on the same network, or `usb:COM8` (your port) with a cable:
 ```powershell
-.\.venv\Scripts\python -m elevator_sim.formats.generator --config config/example.config.json --pattern morning --count 100 --out out/requests.csv
+.\.venv\Scripts\python -m elevator_sim --config config/example.config.json --requests data/requests_sample.csv --allocator esp32 --board wifi:<IP>
 ```
+
+## Configuration
+One JSON file describes one building: its floors, and for each elevator its floors, capacity, speed and door times. It also holds the `seed`, so the same files always give the same output. To try your own building, copy a file from [`config/`](config/) and change it. The program checks the file and explains what is wrong. All fields: [class contract](docs/contract/CONTRACT.md) (in Hebrew).
+
+## Tests
+```powershell
+.\.venv\Scripts\python -m pytest -q
+```
+They also run on Windows and macOS in [GitHub Actions](https://github.com/Gashaw-ambaw/Ex3/actions).
+
+## Project structure
+```
+config/            buildings (JSON)
+data/              sample requests
+docs/              design documents and results
+firmware/esp32/    the program of the board
+src/elevator_sim/  the PC program: simulator, allocators, window, link to the board
+tests/             pytest
+```
+
+## Documents
+| Topic | Files |
+|---|---|
+| What we build | [Scope of work](docs/sow.md), [requirements](docs/srs.md), [use cases](docs/use_cases.md) |
+| How it is built | [Architecture](docs/sdd.md), [detailed design and algorithms](docs/edd.md), [API](docs/api.md), [decisions](docs/decisions.md) |
+| How it is tested | [Test plan](docs/stp.md), [test cases and log](docs/std.md) |
+| More | [Results](docs/results.md), [existing tools](docs/tools_report.md), [AI use](AI_USAGE.md), [IDs in the documents](docs/ids.md) |
+
+## Contributing, license and contact
+A course project (Introduction to Software Engineering, Ariel University), written by one student. For a question or a bug, open an [issue](https://github.com/Gashaw-ambaw/Ex3/issues). License: [MIT](LICENSE).
